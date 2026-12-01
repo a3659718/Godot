@@ -3,7 +3,8 @@
 *.import.tmp
 
 # Export output and Android build template
-/build/
+/build/*
+!/build/.gdignore
 /export/
 /android/
 *.apk
