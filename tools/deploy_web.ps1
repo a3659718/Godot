@@ -15,7 +15,9 @@ param(
     [switch]$NoPush
 )
 
-$ErrorActionPreference = 'Stop'
+# 'Continue': git/Godot print progress on stderr, which Windows PowerShell 5.1 would otherwise
+# turn into terminating errors when output is redirected. Exit codes are checked explicitly instead.
+$ErrorActionPreference = 'Continue'
 $root = Split-Path -Parent $PSScriptRoot
 
 if (-not $Godot) {
@@ -40,6 +42,7 @@ if (-not (Test-Path (Join-Path $out 'index.wasm'))) {
 $wt = Join-Path ([IO.Path]::GetTempPath()) ("tb-ghpages-" + [guid]::NewGuid().ToString('N'))
 Write-Host "==> Preparing gh-pages worktree"
 git -C $root fetch origin gh-pages
+if ($LASTEXITCODE -ne 0) { throw "git fetch failed" }
 git -C $root worktree add -B gh-pages $wt origin/gh-pages
 if ($LASTEXITCODE -ne 0) { throw "git worktree add failed" }
 try {
@@ -54,6 +57,7 @@ try {
     } else {
         $stamp = Get-Date -Format 'yyyy-MM-dd HH:mm'
         git -C $wt commit -q -m "Deploy web build ($stamp)"
+        if ($LASTEXITCODE -ne 0) { throw "git commit failed" }
         if ($NoPush) {
             Write-Host "==> Committed locally on gh-pages (not pushed because of -NoPush)."
         } else {
