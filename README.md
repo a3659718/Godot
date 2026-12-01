@@ -95,6 +95,25 @@ inside the flashlight cone, or for 0.6 s after the player fires (the muzzle flas
 - `Input.vibrate_handheld()` needs **VIBRATE** turned on. Go to Project → Export → Android →
   Permissions and tick `Vibrate`.
 
+## Web version (GitHub Pages)
+
+Play: **https://a3659718.github.io/Godot/** (works on desktop and phone browsers; touch joysticks on mobile,
+mouse-drag or WASD + arrow keys on desktop).
+
+- Web uses the **Compatibility (WebGL 2)** renderer through the per-platform override
+  `rendering/renderer/rendering_method.web="gl_compatibility"`. Android still uses the Mobile renderer.
+- The `Web` export preset is **single-threaded** (`variant/thread_support=false`). That lets it run on
+  GitHub Pages, which can't send the COOP/COEP headers a threaded build needs.
+- `build/.gdignore` stops Godot from importing exported files back into the project.
+
+Rebuild and publish (needs the Godot 4.3 web export templates installed):
+
+```powershell
+godot --headless --path . --export-release "Web" build/web/index.html
+```
+
+Then commit the contents of `build/web/` (plus an empty `.nojekyll`) to the `gh-pages` branch.
+
 ## Android export checklist
 
 1. Install the Android export templates and set up the SDK/JDK under Editor Settings → Export → Android.
