@@ -1,0 +1,8 @@
+# Render.com blueprint: New + > Blueprint > pick this repo. Creates a free WebSocket game server.
+# The client address is then wss://<service-name>.onrender.com
+services:
+  - type: web
+    name: tunnel-breach-server
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile

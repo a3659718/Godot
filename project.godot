@@ -6,8 +6,14 @@ config_version=5
 [application]
 
 config/name="Tunnel Breach 2.5D"
-run/main_scene="res://scenes/Main.tscn"
+run/main_scene="res://scenes/MainMenu.tscn"
 config/features=PackedStringArray("4.3", "Mobile")
+
+[autoload]
+
+GameState="*res://scripts/autoload/GameState.gd"
+Audio="*res://scripts/autoload/Audio.gd"
+Net="*res://scripts/autoload/Net.gd"
 
 [display]
 
@@ -24,8 +30,8 @@ pointing/emulate_touch_from_mouse=true
 [layer_names]
 
 3d_physics/layer_1="World"
-3d_physics/layer_2="Player"
-3d_physics/layer_3="Enemy"
+3d_physics/layer_2="Players"
+3d_physics/layer_3="Enemies"
 
 [physics]
 

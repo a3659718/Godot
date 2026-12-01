@@ -1,391 +1,417 @@
 # Tunnel Breach 2.5D
 
-一款在**高速行駛的列車車廂內**進行的 2.5D 俯視角戰術射擊遊戲。
-列車每 15 秒進出隧道一次：白天看得清楚，進了隧道整節車廂一片漆黑，只剩你槍管上的手電筒照出座椅與敵人的即時陰影。
+在**高速行駛的列車**中進行的 2.5D 俯視角戰術射擊遊戲。列車每 15 秒進出隧道一次：白天看得清楚，進了隧道整節車廂一片漆黑，只剩槍上的手電筒照出座椅、貨箱與敵人的即時陰影。
 
-以 **Godot 4.3** 製作，主要目標平台是 **Android（觸控雙搖桿）**，同時提供可直接在瀏覽器遊玩的**網頁版**。
+以 **Godot 4.3** 製作。支援**單人戰役**、**本機同螢幕對戰**、**線上對戰**，可在**瀏覽器、Android、Windows、Mac** 遊玩。
 
 ### ▶ 立即遊玩：**https://a3659718.github.io/Godot/**
 
-| 白天（Daylight） | 隧道內（Inside Tunnel） |
+| 主選單 | 貨運車廂（白天） |
 |---|---|
-| ![Daylight](docs/screenshot-daylight.jpg) | ![Tunnel](docs/screenshot-tunnel.jpg) |
+| ![menu](docs/menu.png) | ![freight](docs/freight.png) |
+| **餐車（隧道內，手電筒即時陰影）** | **本機對戰（觸控版面）** |
+| ![tunnel](docs/tunnel.png) | ![versus](docs/versus.png) |
 
 ---
 
 ## 目錄
 
-1. [快速開始](#1-快速開始)
-2. [操作方式](#2-操作方式)
-3. [遊戲玩法與技巧](#3-遊戲玩法與技巧)
-4. [平台支援（含 MacBook Apple Silicon）](#4-平台支援含-macbook-apple-silicon)
-5. [專案結構](#5-專案結構)
-6. [系統設計說明](#6-系統設計說明)
-7. [調整遊戲參數](#7-調整遊戲參數)
-8. [建置與發佈](#8-建置與發佈)
-9. [效能設計（Android 60fps）](#9-效能設計android-60fps)
-10. [疑難排解 FAQ](#10-疑難排解-faq)
-11. [已知限制與後續方向](#11-已知限制與後續方向)
+1. [功能總覽](#1-功能總覽)
+2. [快速開始](#2-快速開始)
+3. [操作方式](#3-操作方式)
+4. [遊戲模式](#4-遊戲模式)
+5. [玩法與技巧](#5-玩法與技巧)
+6. [線上對戰：架設伺服器](#6-線上對戰架設伺服器)
+7. [平台支援（含 MacBook Apple Silicon）](#7-平台支援含-macbook-apple-silicon)
+8. [專案結構](#8-專案結構)
+9. [系統設計](#9-系統設計)
+10. [自訂與擴充](#10-自訂與擴充)
+11. [建置與發佈](#11-建置與發佈)
+12. [開發者指令與自動測試](#12-開發者指令與自動測試)
+13. [效能設計](#13-效能設計)
+14. [疑難排解 FAQ](#14-疑難排解-faq)
+15. [素材來源與授權](#15-素材來源與授權)
+16. [已知限制](#16-已知限制)
 
 ---
 
-## 1. 快速開始
+## 1. 功能總覽
+
+| 類別 | 內容 |
+|---|---|
+| 遊戲模式 | 單人戰役（3 節車廂、逐關解鎖）、本機對戰（同一台裝置 2 人）、線上對戰（專用伺服器，最多 8 人混戰） |
+| 場景 | 通勤車廂（座椅、扶手、行李架）、貨運車廂（貨箱、棧板、爆炸桶）、餐車與交誼廳（沙發、餐桌、廚房吧台、冰箱）、對戰專用的交誼車廂（左右對稱、道具會重生） |
+| 角色 | KayKit 3D 動畫角色，下半身跑步、上半身瞄準射擊**同時進行**（分層動畫），手上拿著武器 |
+| 武器 | 4 種：Blaster 手槍、Repeater 衝鋒槍、Scatter 霰彈槍、Rail 狙擊槍。最多攜帶 2 把，可切換 |
+| 道具 | 醫療包、護甲、彈藥、手榴彈、3 種武器拾取物 |
+| 能力 | 衝刺翻滾（短暫無敵）、投擲手榴彈（會反彈、有爆炸範圍）、換彈、換槍 |
+| 環境 | 白天／隧道循環、窗外會動的風景與鐵軌、隧道燈飛逝、紅色爆炸桶可連鎖爆炸、自動滑門 |
+| 敵人 AI | 4 種敵人；巡邏、找掩體、探頭射擊、呼叫隊友、重裝兵會丟手榴彈；在黑暗中視野大幅縮短 |
+| 介面 | 3D 主選單、血量／護甲／彈藥面板、擊殺訊息、命中標記、受傷紅暈、暫停選單、勝負畫面 |
+| 操作 | 觸控雙搖桿＋按鈕、鍵盤（WASD 或方向鍵）＋滑鼠、純鍵盤（自動瞄準）、遊戲手把 |
+
+---
+
+## 2. 快速開始
 
 ### 方式 A：直接在瀏覽器玩（最簡單）
+打開 **https://a3659718.github.io/Godot/**。手機、平板、Windows、Mac 都可以。第一次載入約 45 MB，之後瀏覽器會快取。
 
-打開 **https://a3659718.github.io/Godot/** 即可。手機、平板、Windows、Mac 都可以。
-第一次載入約 35 MB，需要幾秒鐘；之後瀏覽器會快取。
+### 方式 B：用 Godot 編輯器開啟原始碼
+1. 下載 **Godot 4.3 以上（標準版，不是 .NET 版）**：https://godotengine.org/download
+2. 取得專案：`git clone https://github.com/a3659718/Godot.git`（或在 GitHub 按 **Code → Download ZIP**）
+3. Godot → **Import** → 選 `project.godot` → **Import & Edit**（第一次會花十幾秒匯入 3D 素材）
+4. 按 **F5**（Mac：**⌘B**）執行
 
-### 方式 B：用 Godot 編輯器開啟原始碼（要修改遊戲時）
-
-1. 下載 **Godot 4.3 或更新版本**（標準版，不是 .NET 版）：https://godotengine.org/download
-   - Windows：解壓後直接執行 `Godot_v4.x-stable_win64.exe`
-   - macOS：下載 `.zip`，把 `Godot.app` 拖到「應用程式」（原生支援 Apple Silicon）
-2. 取得專案：
-   ```bash
-   git clone https://github.com/a3659718/Godot.git
-   ```
-   或在 GitHub 頁面按 **Code → Download ZIP** 後解壓。
-3. 開啟 Godot → **Import（匯入）** → 選擇資料夾內的 `project.godot` → **Import & Edit**。
-   第一次開啟會花幾秒建立 `.godot/` 快取資料夾（不會上傳到 Git）。
-4. 按 **F5**（Mac：**⌘B**）或右上角 ▶ 執行遊戲。
-
-### 方式 C：安裝到 Android 手機
-
-請見 [8.2 Android](#82-android-apk)。
+### 方式 C：Android 手機
+見 [11.2 Android](#112-android-apk)。
 
 ---
 
-## 2. 操作方式
+## 3. 操作方式
 
-遊戲採用**雙搖桿射擊（Twin-Stick）**：左手移動、右手瞄準＋射擊。
+### 單人（戰役、線上對戰）
 
-| 動作 | 手機 / 平板（觸控） | 電腦（滑鼠 / 觸控板） | 電腦（鍵盤） |
-|---|---|---|---|
-| 移動 | 在**螢幕左半邊**任意處按住拖曳 | 在左半邊按住滑鼠拖曳 | `W` `A` `S` `D` |
-| 瞄準 | 在**螢幕右半邊**按住拖曳 | 在右半邊按住滑鼠拖曳 | 方向鍵 `↑` `↓` `←` `→` |
-| 開火 | 右搖桿推超過**紅色圓圈（75%）**自動連射 | 同左（拖過紅圈） | 按住方向鍵即自動開火 |
+| 動作 | 手機／平板（觸控） | 電腦：鍵盤＋滑鼠 | 電腦：純鍵盤 | 遊戲手把 |
+|---|---|---|---|---|
+| 移動 | 左半邊螢幕拖曳搖桿 | **WASD 或方向鍵 ↑↓←→** | **WASD 或方向鍵 ↑↓←→** | 左搖桿 |
+| 瞄準 | 右半邊螢幕拖曳搖桿 | 滑鼠指向 | 自動瞄準最近的可見敵人 | 右搖桿 |
+| 開火 | 右搖桿推過紅圈（75%） | 滑鼠左鍵 | **J / Ctrl / Enter** | RT 或 R1（右搖桿推到底也會開火） |
+| 手榴彈 | BOMB 按鈕 | 滑鼠右鍵 / Q / G | Q / G | LB 或 LT |
+| 衝刺翻滾 | DASH 按鈕 | Space / Shift | Space / Shift | A |
+| 換彈 | R 按鈕 | R | R | X |
+| 換槍 | SWAP 按鈕 | E / Tab | E / Tab | Y |
+| 暫停 | 右上角 II | Esc / P | Esc / P | Start |
 
-- 搖桿是**浮動式**：手指按在哪裡，搖桿就出現在哪裡，放開後回到原位。
-- 右搖桿輕推（未過紅圈）＝**只轉向不開槍**，可以先瞄好再開火。
-- 沒有瞄準時，角色會自動面向移動方向。
-- 手機上開火與受傷會**震動回饋**（Android 原生版與 Android Chrome 網頁版支援；iPhone Safari 不支援震動）。
-- 滑鼠一次只能拖一個搖桿，所以電腦上建議**鍵盤移動＋鍵盤瞄準**一起用。
+選單也可以用**方向鍵＋Enter** 或手把十字鍵操作。
 
----
+### 本機對戰（同一台裝置 2 人）
 
-## 3. 遊戲玩法與技巧
-
-### 目標
-消滅車廂內所有敵人（右上角 `HOSTILES` 歸零）即顯示 **CAR CLEARED**，3 秒後重新開始。
-你的血量（左上角血條）歸零則顯示 **YOU'RE DOWN**，3 秒後重來。
-
-| 數值 | 你 | 敵人 |
+| 動作 | 玩家 1（鍵盤左側） | 玩家 2（鍵盤右側） |
 |---|---|---|
-| 血量 | 100 | 75 |
-| 子彈傷害 | 25（3 發擊倒一名敵人） | 10（10 發擊倒你） |
-| 射速 | 每秒 8 發 | 每次 3 連發 |
+| 移動 | WASD | 方向鍵 ↑↓←→ |
+| 開火 | Space（或滑鼠左鍵＋滑鼠瞄準） | Enter / 數字鍵 0 |
+| 手榴彈 | Q（或滑鼠右鍵） | / 或 數字鍵 1 |
+| 衝刺 | Shift | . 或 數字鍵 2 |
+| 換槍 | E | , 或 數字鍵 3 |
+| 換彈 | R | ; 或 數字鍵 . |
 
-### 白天 / 隧道循環
-- 畫面上方顯示 `DAYLIGHT 15s` 或 `IN TUNNEL 15s` 倒數。
-- 剩 3 秒時出現紅字警告 `ENTERING TUNNEL IN 3` / `EXITING TUNNEL IN 3`。
-- **進入隧道**：燈光在約 1 秒內轉暗，窗外出現一閃一閃的橘色隧道燈，你的**手電筒自動開啟**。
-- **離開隧道**：恢復日光，手電筒關閉。
-
-### 黑暗中的偵測規則（核心戰術）
-- 白天敵人可在 **16 公尺**外發現你。
-- 隧道內敵人只能看到 **3.5 公尺**內。**但是**：
-  - 被你的**手電筒照到**的敵人，會立刻看到你（光源暴露位置）。
-  - 你**開槍後 0.6 秒內**，槍口火光會暴露你的位置。
-  - 在黑暗中敵人射擊會**更不準**（除非你照到他或剛開過槍）。
-- 👉 **技巧**：隧道裡先別亂開槍，摸黑靠近再開火；手電筒掃到誰，誰就會發現你。
-
-### 掩體規則
-- 座椅高 **1.0 m**，子彈在**胸口高度 1.3 m** 平飛，所以座椅**不會擋子彈**。
-- 敵人**蹲在座椅後面**（身高縮成 0.9 m）時低於彈道，**打不到**。
-- 敵人要射擊時必須**站起來探頭**，這時就能打中。
-- 👉 **技巧**：
-  1. **等它探頭**：看到敵人站起來瞄準（約 0.45 秒）時立刻開火。
-  2. **繞側面（Flank）**：當座椅不再擋在你和敵人之間，掩體就失效，敵人會起身換位置，這時最好打。
-- 車廂中央有一道**自動滑門**，關閉時會擋住子彈與視線，靠近才會打開，適合當作突破口。
-
-### 敵人行為
-- **巡邏（PATROL）**：在原地附近前後走動，只看得到前方 140° 範圍。
-- **找掩體（TAKE_COVER）**：發現你或被打中後，跑到最近、且有座椅擋著你的位置蹲下 1～2 秒。
-- **瞄準射擊（AIM_AND_FIRE）**：站起來瞄準 0.45 秒，3 連發，再蹲回去。
-- 發現你的敵人會**呼叫 9 公尺內的隊友**一起進入戰鬥。
-- 超過幾秒看不到你，會回到巡邏狀態（在最後看到你的位置附近）。
+- 用鍵盤開火時會**自動瞄準**前方最近、看得到的對手。
+- **手把**：接 2 支手把時各用一支；只接 1 支時玩家 2 用手把，玩家 1 用鍵盤＋滑鼠。
+- **觸控（平板）**：左半邊螢幕是玩家 1，右半邊是玩家 2，各有移動搖桿＋FIRE／BOMB／DASH 按鈕，開火自動瞄準。
 
 ---
 
-## 4. 平台支援（含 MacBook Apple Silicon）
+## 4. 遊戲模式
+
+### 單人戰役
+三節車廂依序解鎖（進度自動儲存）：
+
+| 關卡 | 場景 | 敵人 | 特色 |
+|---|---|---|---|
+| Car 1 - Commuter Express | 通勤車廂 | 5 名 | 一排排座椅當掩體、一道滑門 |
+| Car 2 - Freight Hold | 貨運車廂 | 7 名（含 2 名重裝兵） | 堆疊貨箱、5 個爆炸桶、霰彈槍 |
+| Car 3 - Dining & Lounge | 交誼廳＋餐車＋廚房 | 8 名（含狙擊手、重裝兵） | 兩道滑門、狙擊槍、廚房吧台 |
+
+清光車廂 → **Next Car** 前往下一節；陣亡 → **Retry**。
+
+### 本機對戰
+主選單 → **Local Versus**：選兩位角色、設定擊殺目標（3／5／10／15）→ **Start Match**。陣亡 2.5 秒後在離對手最遠的出生點重生（重生後 1.5 秒無敵），道具 18 秒重生，爆炸桶 20 秒重生。先達到目標擊殺數者獲勝，可按 **Rematch** 再戰。
+
+### 線上對戰
+主選單 → **Online Versus**：輸入名字、**伺服器位址**、選角色 → **Connect**。
+- 混戰（Free-for-all），伺服器預設先拿 10 殺者獲勝；6 秒後自動開始下一回合。
+- 中途加入、離開都可以。
+- 也可以分享帶伺服器位址的網址，朋友打開就自動填好：`https://a3659718.github.io/Godot/?server=wss://你的伺服器網址`
+- 伺服器需要自己架設（免費方案即可），見下一節。
+
+---
+
+## 5. 玩法與技巧
+
+### 白天／隧道
+- 畫面上方顯示 `DAYLIGHT 15s` / `IN TUNNEL 15s`；剩 3 秒會出現紅字警告。
+- 進隧道後整節車廂全黑，**手電筒自動開啟**，座椅、貨箱、角色會投射即時陰影。
+- 敵人在黑暗中只看得到 **3.5 公尺**內，**但**：被你手電筒照到的敵人會立刻發現你；你開槍後 0.6 秒內槍口火光也會暴露位置；黑暗中敵人射擊比較不準。
+- 👉 隧道裡先摸黑靠近，再一口氣解決。
+
+### 掩體
+- 子彈在胸口高度（1 公尺）平飛。**高於 1 公尺的物件會擋子彈**：座椅椅背、貨箱、棧板、吧台、冰箱、滑門。
+- 沙發、餐桌、矮櫃比較低，**擋不住子彈**。
+- 敵人會躲在掩體後，要射擊時才探頭——等它探頭，或**繞到側面**讓掩體失效。
+
+### 武器
+
+| 武器 | 傷害 | 射速 | 彈匣／備彈 | 特性 |
+|---|---|---|---|---|
+| Blaster（手槍） | 18 | 4.5 發/秒 | 12 / 無限 | 預設武器，永遠不缺子彈 |
+| Repeater SMG | 11 | 11 發/秒 | 30 / 90 | 高射速，近中距離 |
+| Scatter Gun | 10 × 7 顆 | 1.3 發/秒 | 6 / 24 | 近距離一發致命 |
+| Rail Rifle | 48 | 1.6 發/秒 | 6 / 24 | 子彈最快、幾乎不散射 |
+
+最多攜帶 2 把：撿到新武器時，若已有 2 把，會替換掉非手槍的那一把。
+
+### 道具
+
+| 道具 | 效果 |
+|---|---|
+| MEDKIT（醫療包） | +40 血量 |
+| ARMOR（護甲） | +50 護甲，吸收 60% 傷害 |
+| AMMO（彈藥） | 所有武器各補 2 個彈匣 |
+| GRENADE（手榴彈） | +1（最多 3） |
+| SMG / SCATTER / RAIL RIFLE | 拿到該武器（已有則補彈） |
+
+### 敵人
+
+| 敵人 | 角色 | 血量 | 武器 | 特性 |
+|---|---|---|---|---|
+| Grunt (Pistol) | Barbarian | 70 | 手槍 | 基本步兵 |
+| Grunt (SMG) | Barbarian | 70 | 衝鋒槍 | 連射壓制 |
+| Heavy | Knight | 130＋護甲 40 | 霰彈槍 | 移動慢，你躲起來時會丟手榴彈 |
+| Marksman | Mage | 60 | 狙擊槍 | 視野 22 公尺，瞄準較久 |
+
+### 其他
+- **衝刺翻滾**有 1.6 秒冷卻，翻滾中段無敵，可以閃子彈。
+- **紅色爆炸桶**被打爆會炸傷附近所有人，也會引爆附近的桶子。
+- 手榴彈 1.6 秒後爆炸，半徑 4 公尺，牆壁和貨箱可以擋爆風；炸到自己傷害減半。
+
+---
+
+## 6. 線上對戰：架設伺服器
+
+伺服器就是**同一個 Godot 專案以無畫面模式執行**，負責所有判定（權威伺服器，防作弊），玩家透過 WebSocket 連線。
+
+> 網頁版（https 網址）只能連 **wss://**（加密）伺服器。Render、Fly.io 會自動提供 wss。在自己電腦架的 `ws://` 只能給原生版（Windows／Mac／Android）或本機網頁測試用。
+
+### 方式 A：Render（免費、最簡單，推薦）
+1. 到 https://render.com 用 GitHub 帳號登入。
+2. **New + → Blueprint** → 選這個 repo（`a3659718/Godot`）。Render 會讀 `render.yaml`，用 `Dockerfile` 建立一個免費的 Web Service。
+3. 部署完成後會得到網址，例如 `https://tunnel-breach-server.onrender.com`。
+4. 遊戲內伺服器位址填 **`wss://tunnel-breach-server.onrender.com`**。
+5. 分享給朋友：`https://a3659718.github.io/Godot/?server=wss://tunnel-breach-server.onrender.com`
+
+> 免費方案閒置 15 分鐘會休眠，第一次連線可能要等 30～60 秒喚醒。
+
+### 方式 B：任何支援 Docker 的主機（Fly.io、Railway、VPS…）
+```bash
+docker build -t tunnel-breach-server .
+docker run -p 9080:9080 tunnel-breach-server
+```
+主機若透過環境變數 `PORT` 指定埠號，伺服器會自動使用。
+
+### 方式 C：自己的電腦（區域網路或測試）
+```powershell
+godot --headless --path . -- --server --port 9080 --kills 10
+```
+- 同一台電腦：位址填 `ws://localhost:9080`
+- 同一個 Wi-Fi 的其他裝置（原生版）：填 `ws://你的電腦IP:9080`，Windows 防火牆要允許 9080 埠
+
+伺服器參數：`--port N`（埠號，預設 9080）、`--kills N`（每回合目標擊殺數，預設 10）、`--map versus_lounge`（地圖）。
+
+### 網路架構
+- 客戶端每個物理幀（60 Hz）送出輸入；動作鍵用「按壓計數器」傳送，封包遺失也不會吃掉按鍵。
+- 伺服器每秒 20 次廣播快照（位置、朝向、血量、彈藥、擊殺數、隧道狀態）。
+- 自己的角色**本地預測**移動（零延遲手感），收到快照後依已確認的輸入序號平滑校正。
+- 其他玩家的角色以內插平滑移動；遠端射擊用相同亂數種子重播，散彈彈道和伺服器一致。
+
+---
+
+## 7. 平台支援（含 MacBook Apple Silicon）
 
 | 平台 | 狀態 | 說明 |
 |---|---|---|
-| **網頁（電腦）** | ✅ 已上線 | 已在 Chromium（Chrome/Edge）實測；Firefox、Safari 15+ 支援 WebGL 2，應可運作 |
-| **網頁（手機）** | 🟡 已上線、未實測 | Android Chrome、iPhone Safari；Godot 網頁版支援觸控，雙搖桿應可使用 |
-| **MacBook（M1/M2/M3/M4，ARM64）** | 🟡 網頁版應可玩；原生版可匯出 | 尚未在實機測試，見下方說明 |
-| **Android 原生 APK** | 🔧 可匯出 | 主要目標平台，見 [8.2](#82-android-apk) |
-| **Windows 原生** | 🔧 可匯出 | 需安裝 Windows 匯出模板 |
-| **iOS 原生** | 🔧 可匯出 | 需要 Mac + Xcode + Apple 開發者帳號 |
-| **Linux** | 🔧 可匯出 | 需安裝 Linux 匯出模板 |
+| 網頁（電腦） | ✅ 已上線、已實測 | Chrome / Edge 實測；Firefox、Safari 15+ 支援 WebGL 2 應可運作 |
+| 網頁（手機） | 🟡 已上線、未實測 | Android Chrome、iPhone Safari，自動顯示觸控按鈕 |
+| MacBook（M1–M4 ARM64） | 🟡 應可運作、未實機測試 | 網頁版、Godot 編輯器（Universal 版原生支援 ARM64）、匯出原生 .app 皆可 |
+| Android 原生 | 🔧 可匯出 | 主要目標平台，見 11.2 |
+| Windows / Linux 原生 | 🔧 可匯出 | 在本機 Windows 以 Vulkan 實測渲染 |
+| iOS 原生 | 🔧 可匯出 | 需要 Mac＋Xcode＋Apple 開發者帳號 |
 
-✅ = 已實測可用 　🟡 = 引擎支援且已上線，但尚未在該裝置實測 　🔧 = 引擎支援、需要自己匯出
-
-### MacBook（Apple Silicon / ARM64）相容性
-
-**引擎與網頁版都支援 Apple Silicon**（目前尚未在實體 Mac 上測試過，若遇到問題請回報）。有三種用法：
-
-1. **網頁版（零安裝，推薦）**
-   直接用 Safari 或 Chrome 打開 https://a3659718.github.io/Godot/ 。
-   網頁版使用單執行緒 WebGL 2 版本，Apple Silicon 上的 Safari 15 以上與 Chrome 都支援。
-   操作：觸控板按住拖曳搖桿，或用鍵盤 `WASD` ＋ 方向鍵。
-
-2. **用 Godot 編輯器直接執行**
-   Godot 官方 macOS 版是 **Universal（同時包含 ARM64 與 x86_64）**，在 M 系列晶片上原生執行。
-   匯入 `project.godot` 後按 **⌘B** 即可遊玩。
-   本專案的 Mobile 渲染器在 Mac 上透過 Godot 內建的 **MoltenVK（Vulkan → Metal）** 執行，不需額外安裝。
-
-3. **匯出成 Mac 原生 App（.app）**
-   Godot 4.3 的 macOS 匯出模板是 **Universal Binary**，一個 .app 同時支援 Apple Silicon 與 Intel Mac。
-   步驟與簽章注意事項見 [8.3 macOS](#83-macos-原生-app)。
-
-> 注意：Mac 沒有震動馬達，所以震動回饋在 Mac 上不會有作用（不影響遊戲）。
+**Mac 說明**：Godot 官方 macOS 版是 Universal（ARM64＋x86_64）；Mobile 渲染器透過內建的 MoltenVK 在 Metal 上執行，不需額外安裝。Mac 沒有震動馬達，震動回饋不會作用。
 
 ---
 
-## 5. 專案結構
+## 8. 專案結構
 
 ```
 TunnelBreach25D/
-├── project.godot            專案設定（Mobile 渲染器、橫向、觸控模擬、物理層命名）
-├── export_presets.cfg       匯出設定（目前有 "Web"）
+├── project.godot              專案設定（自動載入、渲染器、橫向、物理層）
+├── export_presets.cfg         匯出設定（Web）
+├── Dockerfile / render.yaml   線上對戰專用伺服器部署
 ├── scenes/
-│   ├── Main.tscn            主場景：燈光、車廂、玩家、敵人、攝影機、HUD
-│   ├── Player.tscn          玩家（膠囊體＋槍＋手電筒）
-│   └── Enemy.tscn           敵人（膠囊體＋槍＋視線射線）
+│   ├── MainMenu.tscn          主選單（也是伺服器入口）
+│   └── Game.tscn              遊戲場景（內容全由程式依模式生成）
 ├── scripts/
-│   ├── Player.gd            玩家移動、瞄準、射擊、受傷、震動、手電筒
-│   ├── VirtualJoystick.gd   浮動式多點觸控虛擬搖桿
-│   ├── TunnelCycleManager.gd 白天／隧道循環、燈光漸變、倒數警告
-│   ├── EnemyAI.gd           敵人有限狀態機（巡邏／掩體／瞄準射擊）
-│   ├── BulletPool.gd        子彈與槍口火光物件池（零執行期配置）
-│   ├── TrainCarBuilder.gd   程式化生成車廂（牆、座椅、窗戶、掩體點、隔間門）
-│   ├── SlidingDoor.gd       自動滑門
-│   ├── CameraRig.gd         2.5D 攝影機（沿 Z 軸跟隨、列車搖晃、受傷震動）
-│   └── HUD.gd               介面：倒數、警告、血條、敵人數、勝敗與重開
-├── tools/
-│   ├── deploy_web.ps1       一鍵匯出網頁版並發佈到 GitHub Pages（Windows）
-│   └── deploy_web.sh        同上（macOS / Linux）
-├── docs/                    README 用截圖
-└── build/                   匯出輸出（不進版控；.gdignore 防止 Godot 匯入）
+│   ├── autoload/
+│   │   ├── GameState.gd       模式、設定存檔、命令列參數
+│   │   ├── Net.gd             線上連線與所有 RPC
+│   │   └── Audio.gd           音效池
+│   ├── core/
+│   │   ├── Game.gd            遊戲流程：生成、擊殺、重生、勝負、伺服器／客戶端同步
+│   │   ├── LevelBuilder.gd    依關卡資料建造車廂、道具擺設、窗景、AI 掩體點
+│   │   ├── TunnelCycleManager.gd  白天／隧道循環
+│   │   ├── BulletPool.gd      子彈與槍口火光物件池
+│   │   ├── GrenadeSystem.gd   手榴彈與爆炸
+│   │   ├── CameraRig.gd       2.5D 攝影機（多人時自動拉遠）
+│   │   └── SlidingDoor.gd     自動滑門
+│   ├── actors/
+│   │   ├── Soldier.gd         所有角色共用的身體（移動、武器、血量、網路狀態）
+│   │   ├── CharacterVisual.gd KayKit 模型、分層動畫、手持武器
+│   │   ├── LocalInputController.gd  觸控／鍵盤／滑鼠／手把 → 角色意圖
+│   │   ├── AIBrain.gd         敵人有限狀態機
+│   │   ├── Pickup.gd          道具
+│   │   └── ExplosiveBarrel.gd 爆炸桶
+│   ├── data/
+│   │   ├── WeaponDB.gd        武器數值
+│   │   └── LevelDB.gd         關卡、道具擺設、敵人種類
+│   └── ui/
+│       ├── MainMenu.gd / GameHUD.gd / UITheme.gd
+│       ├── TouchControls.gd / VirtualJoystick.gd / TouchButton.gd
+├── shaders/                   窗外風景、鐵軌地面
+├── assets/                    CC0 模型、音效、貼圖與授權檔
+├── tools/                     deploy_web.ps1 / deploy_web.sh
+└── docs/                      README 截圖
 ```
-
-GitHub 分支：
-- **`main`**：原始碼（你修改的地方）。
-- **`gh-pages`**：網頁版建置檔（GitHub Pages 從這裡發佈，由部署腳本自動更新，不需手動編輯）。
-
-### 場景樹
-
-```
-Main (Node3D)
-├── WorldEnvironment                            背景色＋環境光（隧道時漸暗）
-├── Sun (DirectionalLight3D)                    不投射陰影（只有手電筒投陰影）
-├── TunnelCycleManager (Node)  [tunnel_cycle]
-├── TrainCar (Node3D)                           執行時自動生成以下節點
-│   ├── CarBody (StaticBody3D, World 層)         地板／牆／座椅碰撞
-│   ├── CoverPoints → Marker3D ×N [cover_point] 每排座椅前後各一個
-│   ├── SeatBacks / SeatCushions (MultiMeshInstance3D)
-│   └── SlidingDoor_0 (AnimatableBody3D + Area3D)
-├── BulletPool (Node3D)  [bullet_pool]
-├── Player (CharacterBody3D, Player 層) [player]
-│   └── AimPivot → Gun → Muzzle → Flashlight (SpotLight3D, 投射陰影)
-├── Enemies → Enemy1..5 (CharacterBody3D, Enemy 層) [enemies]
-│   └── SightRay (RayCast3D)
-├── CameraRig [camera_rig] → Camera3D
-└── HUD (CanvasLayer)
-    ├── MoveStick [move_stick] / AimStick [aim_stick]   VirtualJoystick.gd
-    └── HealthBar / PhaseLabel / WarningLabel / EnemyLabel / CenterLabel
-```
-
-`[名稱]` 是 Group。節點之間透過 Group 互相尋找，所以新增或搬移節點時不需要重新設定 NodePath。
 
 ---
 
-## 6. 系統設計說明
+## 9. 系統設計
+
+### 角色＝身體＋控制器
+所有角色都是同一個 `Soldier`，差別在誰填寫它的 `intent`（移動、瞄準、開火、動作）：
+
+| 控制器 | 用途 |
+|---|---|
+| `LocalInputController` | 本機玩家（觸控／鍵盤／滑鼠／手把） |
+| `AIBrain` | 戰役敵人 |
+| 網路輸入（`Game.gd` 伺服器端） | 線上玩家在伺服器上的角色 |
+| 快照內插（PUPPET） | 線上其他玩家在你畫面上的角色 |
 
 ### 物理層
-
-| 層 | 位元值 | 用途 |
+| 層 | 位元 | 用途 |
 |---|---|---|
-| 1 World | 1 | 車廂、座椅、門 |
-| 2 Player | 2 | 玩家 |
-| 3 Enemy | 4 | 敵人 |
+| 1 World | 1 | 車廂、道具、門、爆炸桶 |
+| 2 Players | 2 | 玩家 |
+| 3 Enemies | 4 | 戰役敵人 |
 
-### 子彈（BulletPool）
-- 子彈**不是物理物件**，而是單純的 `MeshInstance3D` 曳光彈，啟動時一次建立 128 顆重複使用。
-- 每個物理幀用**一次射線檢測**從上一個位置掃到下一個位置，所以高速子彈不會穿牆。
-- 依陣營使用不同碰撞遮罩：玩家子彈只打 World＋Enemy，敵人子彈只打 World＋Player，**不會誤傷隊友**。
-- 被打中的物件只要有 `take_damage(amount, hit_direction)` 方法就會受傷——要做可破壞物件，加這個方法即可。
-
-### 敵人有限狀態機
-
+### 敵人 AI
 ```
 PATROL ──(看到玩家／被打／隊友呼叫)──► TAKE_COVER
-TAKE_COVER：跑到掩體 → 蹲下 1.0–2.2 秒 → 掩體仍有效？──► AIM_AND_FIRE
-                                         └ 被繞側 ──► 找新掩體
-AIM_AND_FIRE：站起 → 瞄準 0.45 秒 → 3 連發 → 回到 TAKE_COVER
-                                         └ 附近沒有掩體 → 在原地繼續射擊
-任何狀態：太久看不到玩家 ──► PATROL（在最後看到的位置附近巡邏）
+TAKE_COVER：跑到能擋子彈的掩體後 → 等 0.8–1.8 秒 → 掩體仍有效？──► ATTACK
+                                              └ 被繞側 ──► 換掩體
+ATTACK：看得到 → 瞄準（反應時間）→ 點放 → 回掩體
+        看不到 → 前進探頭；重裝兵會丟手榴彈
+太久看不到玩家 ──► PATROL
 ```
-
-- 掩體是否有效：從掩體點往你的位置、在 0.5 m 高度打一條射線，若 2 m 內碰到座椅就算有效。
-- 偵測距離 = `lerp(16 m, 3.5 m, 黑暗程度)`；被手電筒照到或你剛開槍時恢復 16 m。
-- 視線檢查用 `SightRay`（RayCast3D），平常停用，只在需要時強制更新一次。
+掩體點由 `LevelBuilder` 自動產生：每個高於子彈高度的物件四周都會放候選點。
 
 ---
 
-## 7. 調整遊戲參數
+## 10. 自訂與擴充
 
-所有參數都是 `@export` 變數。在 Godot 編輯器中**選取節點 → 右側 Inspector** 直接修改，不需要改程式碼。
-
-| 節點（腳本） | 參數 | 預設值 | 說明 |
-|---|---|---|---|
-| Player | `move_speed` | 5.5 | 移動速度（m/s） |
-| Player | `max_health` | 100 | 玩家血量 |
-| Player | `fire_rate` | 8 | 每秒射擊次數 |
-| Player | `bullet_damage` | 25 | 玩家子彈傷害 |
-| Player | `spread_degrees` | 2.5 | 子彈散布角度 |
-| Player | `haptics_enabled` | true | 是否震動 |
-| Player | `flashlight_energy` | 8 | 手電筒亮度 |
-| Player | `flashlight_always_on` | false | 白天是否也開手電筒（會多一個陰影運算） |
-| Enemy | `max_health` | 75 | 敵人血量 |
-| Enemy | `day_detection_range` | 16 | 白天偵測距離 |
-| Enemy | `dark_detection_range` | 3.5 | 隧道內偵測距離 |
-| Enemy | `bullet_damage` | 10 | 敵人子彈傷害（**降低可讓遊戲變簡單**） |
-| Enemy | `aim_time` | 0.45 | 探頭後多久開火（**調高＝更好反擊**） |
-| Enemy | `spread_degrees` | 5 | 敵人射擊散布 |
-| TunnelCycleManager | `daylight_duration` / `tunnel_duration` | 15 / 15 | 白天／隧道秒數 |
-| TunnelCycleManager | `warning_seconds` | 3 | 提前幾秒警告 |
-| TrainCar | `car_length` / `car_width` | 40 / 5 | 車廂長寬（m） |
-| TrainCar | `seat_row_spacing` | 3.2 | 座椅排距 |
-| TrainCar | `partition_z_positions` | [0] | 隔間滑門位置，可加多個 |
-| MoveStick / AimStick | `fire_threshold` | 0.75 | 開火門檻（75%） |
-| MoveStick / AimStick | `base_radius` | 110 | 搖桿大小（像素） |
-| HUD | `restart_delay` | 3 | 勝敗後幾秒重開 |
-
-### 新增敵人
-1. 開啟 `scenes/Main.tscn`。
-2. 在場景樹選取 `Enemies` 節點 → 按 🔗（Instantiate Child Scene）→ 選 `scenes/Enemy.tscn`。
-3. 把新敵人放在**走道上**（X 約 -0.5～0.5，Z 在 -18～18 之間），避免卡進座椅。
-4. 不需要其他設定——HUD 會自動計算敵人數量。
+- **武器數值**：`scripts/data/WeaponDB.gd`（傷害、射速、散射、彈匣、模型、顏色）。
+- **關卡**：`scripts/data/LevelDB.gd`。每關是一個字典：長度、主題配色、`props`（`[道具名, x, z, 旋轉角度]`）、`barrels`、`enemies`（`[種類, x, z]`）、`pickups`（`[種類, x, z]`）、`player_spawns`。新增一筆到 `CAMPAIGN` 陣列就多一關。
+- **可用道具名**：`crate_big` `cargo` `cargo_b` `box_a/b/c` `pallet` `containers` `couch` `armchair` `table_low` `lamp` `rug` `shelf` `cabinet` `round_table` `rchair_a/b` `stool` `counter` `veg_crate` `veg_crate2` `fridge`（定義在 `LevelDB.PROPS`）。
+- **敵人種類**：`LevelDB.ENEMIES`（角色、血量、武器、速度、反應時間、視野）。
+- **難度**：`Game.gd` 中敵人的 `damage_scale`（預設 0.4）。
+- **白天／隧道時間**：`TunnelCycleManager.gd` 的 `daylight_duration` / `tunnel_duration`。
 
 ---
 
-## 8. 建置與發佈
+## 11. 建置與發佈
 
-### 8.1 網頁版（GitHub Pages）
+### 11.1 網頁版（GitHub Pages）
+事前準備：Godot → **Editor → Manage Export Templates → Download and Install**。
 
-**事前準備（只需做一次）**：在 Godot 編輯器 → **Editor → Manage Export Templates → Download and Install**，
-下載與你 Godot 版本相同的匯出模板。
-
-**一鍵更新網上版本**（會自動匯出 → 推送到 `gh-pages` 分支，約 1 分鐘後網站更新）：
-
-Windows（PowerShell，在專案資料夾內執行）：
+一鍵匯出並發佈到 `gh-pages` 分支（約 1 分鐘後網站更新）：
 ```powershell
 .\tools\deploy_web.ps1 -Godot "C:\路徑\Godot_v4.3-stable_win64_console.exe"
 ```
-
-macOS / Linux：
 ```bash
 GODOT=/Applications/Godot.app/Contents/MacOS/Godot ./tools/deploy_web.sh
 ```
+只想本機測試：Windows 加 `-NoPush`，Mac 前面加 `NO_PUSH=1`。本機預覽：`python -m http.server 8060 --directory build/web` 後開 http://localhost:8060。
 
-- 只想在本機測試、不要上傳：Windows 加 `-NoPush`，Mac 前面加 `NO_PUSH=1`。
-- 也可以設定環境變數 `GODOT` 指向 Godot 執行檔，以後就不用每次指定路徑。
-- Windows 請使用 **`_console.exe`** 版本，才看得到匯出訊息。
+網頁版用 **Compatibility（WebGL 2）** 渲染器、**單執行緒**匯出（GitHub Pages 無法提供多執行緒需要的 COOP/COEP 標頭）。
 
-**手動匯出**：Godot 編輯器 → **Project → Export → Web → Export Project** → 輸出到 `build/web/index.html`。
-本機測試要用網頁伺服器（直接雙擊 html 無法執行）：
-```bash
-python -m http.server 8060 --directory build/web
-# 然後打開 http://localhost:8060
+### 11.2 Android APK
+1. 安裝 Android Studio（SDK）與 JDK 17，在 **Editor Settings → Export → Android** 設定路徑。
+2. **Project → Export → Add… → Android**，**Permissions 勾選 `Vibrate`**（震動回饋需要），線上對戰另需勾選 **`Internet`**。
+3. 手機開 USB 偵錯，按 Godot 右上角 Android 圖示一鍵安裝；或 **Export Project** 產生 `.apk`。上架 Google Play 需改匯出 `.aab` 並用自己的 keystore 簽章。
+
+### 11.3 macOS 原生 App
+**Project → Export → Add… → macOS**，`Binary Format` 選 **Universal**、填 `Bundle Identifier`、`Codesign` 選 **Built-in (ad-hoc only)**，匯出 `.zip`。第一次開啟若被擋：**系統設定 → 隱私權與安全性 → 仍要打開**，或執行 `xattr -cr "Tunnel Breach 2.5D.app"`。公開發佈需要 Apple Developer Program 簽章與公證。
+
+---
+
+## 12. 開發者指令與自動測試
+
+在 `--` 之後加參數可以跳過選單、讓機器人自動遊玩（測試、展示用）：
+
+| 參數 | 作用 |
+|---|---|
+| `--start=campaign` / `versus` / `online` | 直接開始該模式 |
+| `--level=N` | 戰役關卡（0、1、2） |
+| `--url=ws://...` / `--name=...` | 線上模式的伺服器與名字 |
+| `--autopilot` | 本機玩家由機器人操作 |
+| `--tunnel` | 一開始就在隧道內 |
+| `--log` | 每 2 秒在終端輸出狀態與事件 |
+| `--server --port N --kills N` | 專用伺服器 |
+
+範例（無畫面跑完第一關並印出結果）：
+```powershell
+godot --headless --path . --fixed-fps 60 --quit-after 4200 -- --start=campaign --level=0 --autopilot --log
 ```
-
-**技術說明**
-- 網頁版使用 **Compatibility（WebGL 2）** 渲染器（`rendering_method.web = gl_compatibility`），Android 仍用 Mobile 渲染器。
-- 匯出設定為**單執行緒**（`thread_support = false`），因為 GitHub Pages 無法送出多執行緒版本需要的 COOP/COEP 標頭。
-
-### 8.2 Android APK
-
-1. 安裝 **Android Studio**（取得 Android SDK）與 **JDK 17**。
-2. Godot → **Editor → Editor Settings → Export → Android**：設定 `Java SDK Path` 與 `Android SDK Path`。
-3. 安裝匯出模板（同 8.1）。
-4. **Project → Export → Add… → Android**，設定：
-   - **Permissions** → 勾選 **`Vibrate`**（沒勾的話震動不會作用）
-   - Screen Orientation 已在專案設定為橫向（Sensor Landscape）
-   - 測試用可直接使用 Godot 自動產生的 debug keystore
-5. 手機開啟「開發人員選項 → USB 偵錯」並接上電腦，按 Godot 右上角的 **Android 圖示**即可一鍵安裝執行；
-   或按 **Export Project** 產生 `.apk` 傳到手機安裝。
-6. 上架 Google Play 需改匯出 `.aab` 並使用自己的 release keystore 簽章。
-
-### 8.3 macOS 原生 App
-
-1. 安裝匯出模板（同 8.1）。
-2. **Project → Export → Add… → macOS**：
-   - `Binary Format`：`Universal`（同時支援 Apple Silicon 與 Intel）
-   - `Bundle Identifier`：例如 `com.yourname.tunnelbreach`（必填）
-   - `Codesign`：自己用選 **Built-in (ad-hoc only)**
-3. 匯出成 `.zip`（Windows 也能匯出 macOS 版本），在 Mac 上解壓。
-4. 第一次開啟時 macOS 可能顯示「無法驗證開發者」或「已損毀」，這是因為沒有 Apple 公證：
-   - 方法一：**系統設定 → 隱私權與安全性 → 仍要打開**
-   - 方法二：終端機執行 `xattr -cr "Tunnel Breach 2.5D.app"` 後再開啟
-5. 要公開發佈給其他人，需加入 **Apple Developer Program**（年費 US$99）做 Developer ID 簽章與公證（Notarization）。
+線上測試：先開伺服器，再開兩個 `--start=online --url=ws://127.0.0.1:9080 --autopilot --log` 客戶端。
 
 ---
 
-## 9. 效能設計（Android 60fps）
+## 13. 效能設計
 
-- **只有一盞燈投射陰影**（手電筒），而且白天會完全關閉，省下陰影運算；太陽不投陰影。
-- **零執行期配置**：子彈、火光、閃光燈在啟動時一次建立並重複使用，避免 GC 卡頓。
-- 所有子彈在**同一個迴圈**中移動，不是每顆子彈一個腳本。
-- 座椅用 **MultiMesh**（2 個 draw call）、共用 BoxMesh 資源、整節車廂只有一個 StaticBody3D；**不使用 CSG**（CSG 執行期很耗 CPU）。
-- 敵人感知每 0.15 秒才檢查一次，且每個敵人錯開時間；RayCast3D 只在需要時更新。
-- HUD 文字只在數值改變時才更新，不會每幀產生字串。
-- 低多邊形材質、無貼圖、關閉 MSAA。
-
----
-
-## 10. 疑難排解 FAQ
-
-**Q：網頁打開一直是黑畫面或卡在載入？**
-請確認瀏覽器支援 WebGL 2（可到 https://get.webgl.org/webgl2/ 測試），並更新瀏覽器。
-Safari 需 15 以上。公司電腦若停用硬體加速也可能無法顯示。
-
-**Q：網頁版的遊戲時間好像停住了？**
-瀏覽器在分頁隱藏或視窗最小化時會暫停網頁動畫，切回分頁就會繼續。
-
-**Q：電腦上搖桿沒反應？**
-需在螢幕**左半邊／右半邊按住並拖曳**，單純點擊不會移動。也可以直接用鍵盤。
-
-**Q：手機沒有震動？**
-Android 原生版需在匯出設定勾選 `Vibrate` 權限；網頁版僅 Android Chrome 支援震動，iPhone 不支援。
-
-**Q：修改程式後網頁版沒更新？**
-網頁版需要重新匯出並推送到 `gh-pages`（執行 `tools/deploy_web` 腳本），GitHub Pages 約需 1 分鐘更新，必要時重新整理（Ctrl+F5 / ⌘⇧R）。
-
-**Q：Godot 匯出時說找不到模板？**
-匯出模板版本必須與 Godot 編輯器版本完全一致（例如 4.3.stable）。請從 **Editor → Manage Export Templates** 下載。
-
-**Q：Mac 打開 .app 顯示已損毀？**
-見 [8.3](#83-macos-原生-app) 第 4 步。
+- 手電筒是主要的陰影光源，只有**本機玩家**的手電筒投射陰影，白天完全關閉；太陽不投陰影，角色用圓形假陰影。
+- 子彈、火光、手榴彈、爆炸特效全部**預先建立並重複使用**，執行期不產生垃圾。
+- 座椅用 MultiMesh，整節車廂只有一個 StaticBody3D，模型與材質共用快取，不使用 CSG。
+- AI 感知每 0.15 秒一次並錯開時間；視線射線只在需要時更新。
+- HUD 文字只在數值改變時更新。
+- 專用伺服器不顯示任何畫面、不載入音效。
 
 ---
 
-## 11. 已知限制與後續方向
+## 14. 疑難排解 FAQ
 
-- 美術為**低多邊形佔位圖形**（膠囊體、方塊），尚無角色模型、貼圖、動畫。
-- **沒有音效與音樂**。
-- 敵人**沒有導航網格**：車廂是直線走道所以直接移動即可；若改成複雜地形，建議加 `NavigationAgent3D`。
-- 尚無暫停選單、主選單、難度選擇、關卡進度。
-- 目前只有一節車廂；`TrainCarBuilder` 可調參數，未來可串接多節車廂。
+**Q：網頁黑畫面或卡在載入？** 確認瀏覽器支援 WebGL 2（https://get.webgl.org/webgl2/），Safari 需 15 以上。
+
+**Q：網頁版時間停住？** 分頁被隱藏或最小化時瀏覽器會暫停動畫，切回分頁即可。
+
+**Q：線上連不到伺服器？** 網頁版必須用 `wss://`；Render 免費方案第一次連線要等它喚醒（30～60 秒）；自架請確認防火牆開放埠號。
+
+**Q：電腦上出現觸控按鈕／滑鼠不能瞄準？** Settings → Touch controls 選 **Off**（預設 Auto 只在手機、平板顯示）。
+
+**Q：手機沒有震動？** Android 原生版需勾選 `Vibrate` 權限；iPhone 瀏覽器不支援震動。
+
+**Q：修改後網頁版沒更新？** 執行 `tools/deploy_web` 重新發佈，約 1 分鐘後按 Ctrl+F5 / ⌘⇧R 重新整理。
+
+**Q：Mac 打開 .app 顯示已損毀？** 見 11.3。
+
+---
+
+## 15. 素材來源與授權
+
+| 素材 | 作者 | 授權 |
+|---|---|---|
+| 角色（Rogue、Rogue Hooded、Mage、Barbarian、Knight）、手榴彈、盾牌 | KayKit — Character Pack: Adventures（Kay Lousberg） | CC0 |
+| 貨箱、桶子、棧板 | KayKit — Prototype Bits、Space Base Bits | CC0 |
+| 沙發、扶手椅、燈、櫃子、地毯 | KayKit — Furniture Bits | CC0 |
+| 餐桌、椅子、吧台、冰箱、蔬菜箱 | KayKit — Restaurant Bits | CC0 |
+| Blaster 武器模型、音效、火光／命中貼圖、陰影貼圖 | Kenney — Starter Kit FPS / 3D Platformer | 模型與圖片 CC0；套件程式碼 MIT |
+
+授權原文在 `assets/licenses/`。感謝 Kay Lousberg（kaylousberg.com）與 Kenney（kenney.nl）。
+
+---
+
+## 16. 已知限制
+
+- 線上模式目前是單一房間的混戰，沒有大廳、隊伍、房間代碼。
+- 敵人沒有導航網格（車廂是直線走道，直接移動＋卡住時繞行）。
+- 本機對戰同一支鍵盤兩人共用時，部分鍵盤同時按多鍵會有「鬼鍵」限制，建議至少一人用手把。
+- 尚未加入背景音樂。
