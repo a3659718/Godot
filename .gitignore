@@ -1,0 +1,16 @@
+# Godot 4 cache / import data (regenerated on open)
+.godot/
+*.import.tmp
+
+# Export output and Android build template
+/build/
+/export/
+/android/
+*.apk
+*.aab
+export_credentials.cfg
+
+# OS / editor noise
+.DS_Store
+Thumbs.db
+*.tmp
