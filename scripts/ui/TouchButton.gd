@@ -84,8 +84,9 @@ func _draw() -> void:
 	if cooldown_ratio < 0.999:
 		draw_arc(c, radius - 4.0, -PI * 0.5, -PI * 0.5 + TAU * cooldown_ratio, 40, Color(0.3, 0.9, 1.0, 0.9), 5.0, true)
 	var font := get_theme_default_font()
-	var ts := font.get_string_size(text, HORIZONTAL_ALIGNMENT_CENTER, -1, font_size)
-	draw_string(font, c + Vector2(-ts.x * 0.5, ts.y * 0.3), text, HORIZONTAL_ALIGNMENT_CENTER, -1, font_size, Color(1, 1, 1, 0.95))
+	var label := tr(text)
+	var ts := font.get_string_size(label, HORIZONTAL_ALIGNMENT_CENTER, -1, font_size)
+	draw_string(font, c + Vector2(-ts.x * 0.5, ts.y * 0.3), label, HORIZONTAL_ALIGNMENT_CENTER, -1, font_size, Color(1, 1, 1, 0.95))
 	if badge != "":
 		var bp := c + Vector2(radius * 0.7, -radius * 0.7)
 		draw_circle(bp, 13.0, Color(0.9, 0.3, 0.2, 0.95))

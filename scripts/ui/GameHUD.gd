@@ -243,7 +243,7 @@ func pulse_damage(amount: int) -> void:
 # ================================================================ tunnel
 
 func _on_phase_warning(seconds_left: int, entering: bool) -> void:
-	_warning_label.text = String(_tunnel.labels["warn_dark"] if entering else _tunnel.labels["warn_bright"]) % seconds_left
+	_warning_label.text = tr(String(_tunnel.labels["warn_dark"] if entering else _tunnel.labels["warn_bright"])) % seconds_left
 	_warning_label.visible = true
 	_warning_label.pivot_offset = _warning_label.size * 0.5
 	if _warning_tween:
@@ -272,7 +272,7 @@ func _process(delta: float) -> void:
 		var secs := int(ceil(_tunnel.time_left))
 		if secs != _shown_secs:
 			_shown_secs = secs
-			_phase_label.text = "%s  %ds" % [_tunnel.labels["dark"] if _tunnel.is_tunnel() else _tunnel.labels["bright"], secs]
+			_phase_label.text = "%s  %ds" % [tr(_tunnel.labels["dark"] if _tunnel.is_tunnel() else _tunnel.labels["bright"]), secs]
 			_phase_label.modulate = Color(0.6, 0.75, 1.0) if _tunnel.is_tunnel() else Color(1, 1, 0.85)
 	for p in _panels:
 		_update_panel(p)
@@ -311,9 +311,9 @@ func _update_panel(p: Dictionary) -> void:
 	if key == p["key"]:
 		return
 	p["key"] = key
-	var res := "INF" if reserve < 0 else str(reserve)
-	(p["weapon"] as Label).text = "%s  %d / %s%s" % [def["name"], s.current_mag(), res, "  RELOADING" if s.is_reloading() else ""]
-	(p["extra"] as Label).text = "Grenades x%d    Dash %s" % [s.grenades, "READY" if s.dash_ready_ratio() >= 1.0 else "..."]
+	var res := tr("INF") if reserve < 0 else str(reserve)
+	(p["weapon"] as Label).text = "%s  %d / %s%s" % [tr(def["name"]), s.current_mag(), res, tr("  RELOADING") if s.is_reloading() else ""]
+	(p["extra"] as Label).text = tr("Grenades x%d    Dash %s") % [s.grenades, tr("READY") if s.dash_ready_ratio() >= 1.0 else "..."]
 
 
 # ================================================================ end / pause panels

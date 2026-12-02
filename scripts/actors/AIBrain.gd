@@ -24,6 +24,12 @@ var cover_search_radius: float = 10.0
 var hide_time: Vector2 = Vector2(0.8, 1.8)
 var patrol_distance: float = 3.0
 var callout_radius: float = 9.0
+## Practice bots: roam toward the nearest opponent (or a useful item) instead of patrolling.
+var hunt: bool = false
+## Extra aim error in degrees (difficulty).
+var extra_spread: float = 0.0
+var _hunt_goal: Vector3 = Vector3.INF
+var _hunt_t: float = 0.0
 
 var _ray: RayCast3D
 var _cover_query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.new()
@@ -96,6 +102,9 @@ func _physics_process(delta: float) -> void:
 func _patrol(delta: float) -> void:
 	if _can_see:
 		_alert()
+		return
+	if hunt:
+		_hunt(delta)
 		return
 	if _patrol_wait > 0.0:
 		_patrol_wait -= delta
@@ -175,6 +184,49 @@ func _attack(delta: float) -> void:
 		_move_to(_last_known, 0.7)
 
 
+## Practice bots: head for a pickup when hurt or out of ammo, otherwise for the nearest opponent.
+func _hunt(delta: float) -> void:
+	_hunt_t -= delta
+	if _hunt_t <= 0.0 or _hunt_goal == Vector3.INF:
+		_hunt_t = 1.0
+		_hunt_goal = _pick_hunt_goal()
+	if _hunt_goal == Vector3.INF:
+		return
+	if _move_to(_hunt_goal, 0.85) < 0.6:
+		_hunt_t = 0.0
+
+
+func _pick_hunt_goal() -> Vector3:
+	var me := soldier.global_position
+	var want_item := soldier.health < soldier.max_health * 0.45 or (soldier.current_reserve() == 0 and soldier.current_mag() < 3)
+	if want_item or randf() < 0.25:
+		var best := Vector3.INF
+		var bd := 14.0
+		for node in get_tree().get_nodes_in_group("pickups"):
+			var p := node as Pickup
+			if p == null or not p.active:
+				continue
+			if want_item and p.pickup_type != "medkit" and p.pickup_type != "ammo" and p.pickup_type != "armor":
+				continue
+			var d := me.distance_to(p.global_position)
+			if d < bd:
+				bd = d
+				best = p.global_position
+		if best != Vector3.INF:
+			return best
+	var target := Vector3.INF
+	var td := INF
+	for node in get_tree().get_nodes_in_group("soldiers"):
+		var s := node as Soldier
+		if s == null or s.is_dead or s.team == soldier.team:
+			continue
+		var d := me.distance_to(s.global_position)
+		if d < td:
+			td = d
+			target = s.global_position
+	return target
+
+
 # ================================================================ transitions
 
 func _enter_patrol() -> void:
@@ -205,7 +257,7 @@ func _alert() -> void:
 	_enter_take_cover()
 	for node in get_tree().get_nodes_in_group("ai_brains"):
 		var b := node as AIBrain
-		if b and b != self and b.soldier and not b.soldier.is_dead \
+		if b and b != self and b.soldier and not b.soldier.is_dead and b.soldier.team == soldier.team \
 				and b.soldier.global_position.distance_to(soldier.global_position) <= callout_radius:
 			b.receive_callout(_last_known)
 
@@ -250,7 +302,7 @@ func _perceive() -> void:
 	var best_d := INF
 	for node in get_tree().get_nodes_in_group("soldiers"):
 		var s := node as Soldier
-		if s == null or s.is_dead or not s.is_player or s.team == soldier.team:
+		if s == null or s.is_dead or s.team == soldier.team:
 			continue
 		var to := s.global_position - soldier.global_position
 		to.y = 0.0
@@ -285,8 +337,8 @@ func _detection_range(s: Soldier) -> float:
 func _dark_spread() -> float:
 	var dark := _tunnel.darkness if _tunnel else 0.0
 	if _target and (_target.is_revealed() or _target.is_point_illuminated(soldier.global_position)):
-		return 2.0
-	return 2.0 + 8.0 * dark
+		return 2.0 + extra_spread
+	return 2.0 + extra_spread + 8.0 * dark
 
 
 func _line_of_sight(s: Soldier) -> bool:

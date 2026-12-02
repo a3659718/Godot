@@ -6,12 +6,21 @@ const PANEL := Color(0.06, 0.07, 0.1, 0.82)
 const TEXT := Color(0.95, 0.95, 0.97)
 
 static var _theme: Theme
+static var _font: Font
+
+
+## Bundled Noto Sans TC subset (Latin + every Chinese string in I18n.gd) so Chinese renders on the web too.
+static func font() -> Font:
+	if _font == null:
+		_font = load("res://assets/fonts/NotoSansTC-Game.ttf")
+	return _font
 
 
 static func get_theme() -> Theme:
 	if _theme:
 		return _theme
 	var t := Theme.new()
+	t.default_font = font()
 	t.default_font_size = 22
 	t.set_stylebox("normal", "Button", _box(Color(0.14, 0.16, 0.22, 0.92), 10, Color(1, 1, 1, 0.12)))
 	t.set_stylebox("hover", "Button", _box(Color(0.22, 0.25, 0.33, 0.95), 10, ACCENT))

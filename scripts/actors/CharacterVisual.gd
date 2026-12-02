@@ -11,7 +11,7 @@ extends Node3D
 const MODEL_SCALE := 0.8
 const SKELETON_PATH := "Rig/Skeleton3D"
 ## KayKit models ship with their own props (crossbows, axes, shields...). Keep only clothing.
-const KEEP_ATTACHMENT_KEYWORDS: PackedStringArray = ["Cape", "Hat", "Helmet"]
+const KEEP_ATTACHMENT_KEYWORDS: PackedStringArray = ["Cape", "Hat", "Helmet", "Hood", "Cloak"]
 const LOOPING: PackedStringArray = ["Idle", "Running_A", "Running_B", "Walking_A", "Walking_Backwards",
 	"1H_Ranged_Aiming", "1H_Ranged_Shooting", "2H_Ranged_Aiming", "2H_Ranged_Shooting", "Cheer",
 	"Running_Strafe_Left", "Running_Strafe_Right", "Unarmed_Idle"]
@@ -46,6 +46,7 @@ var _upper_state: String = ""
 var _upper_blend: float = 1.0
 var _upper_blend_target: float = 1.0
 var _flash_timer: float = 0.0
+var _tint_overlay: Material
 
 static var _flash_material: StandardMaterial3D
 static var _weapon_tints: Dictionary = {}
@@ -56,6 +57,18 @@ static func get_scene(path: String) -> PackedScene:
 	if not _scene_cache.has(path):
 		_scene_cache[path] = load(path)
 	return _scene_cache[path]
+
+
+## Gives this character a colour variant (used to tell many bots / enemies apart).
+func set_tint(color: Color) -> void:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = Color(color, 0.32)
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_tint_overlay = m
+	for mesh in _meshes:
+		if is_instance_valid(mesh):
+			mesh.material_overlay = m
 
 
 func setup(character: String) -> void:
@@ -267,4 +280,4 @@ func update_state(delta: float, s: Dictionary) -> void:
 		if _flash_timer <= 0.0:
 			for m in _meshes:
 				if is_instance_valid(m):
-					m.material_overlay = null
+					m.material_overlay = _tint_overlay

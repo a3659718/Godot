@@ -29,6 +29,7 @@ var _time: float = 0.0
 
 
 func _ready() -> void:
+	add_to_group("pickups")
 	collision_layer = 0
 	collision_mask = Soldier.LAYER_PLAYERS
 	monitorable = false
@@ -89,7 +90,8 @@ func _build_visual() -> void:
 	_ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_ring)
 	var label := Label3D.new()
-	label.text = info["label"]
+	label.text = tr(info["label"])
+	label.font = UITheme.font()
 	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	label.pixel_size = 0.004
 	label.font_size = 36

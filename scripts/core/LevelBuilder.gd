@@ -1002,7 +1002,8 @@ func _label(h: Node3D, local_pos: Vector3, text: String, color: Color, size: int
 	if _headless:
 		return
 	var l := Label3D.new()
-	l.text = text
+	l.text = tr(text)
+	l.font = UITheme.font()
 	l.font_size = size
 	l.outline_size = 12
 	l.pixel_size = 0.006

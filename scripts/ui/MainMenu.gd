@@ -56,6 +56,8 @@ func _autostart() -> void:
 			GameState.start_campaign(GameState.level_index)
 		"versus":
 			GameState.start_local_versus()
+		"practice":
+			GameState.start_practice()
 		"online":
 			Net.connected.connect(GameState.start_online, CONNECT_ONE_SHOT)
 			Net.join(GameState.server_url)
@@ -79,7 +81,7 @@ func _build_backdrop() -> void:
 	env.ambient_light_color = Color(0.9, 0.9, 1.0)
 	env.ambient_light_energy = 0.8
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	env.glow_enabled = true
+	env.glow_enabled = not GameState.is_low_quality()
 	var we := WorldEnvironment.new()
 	we.environment = env
 	add_child(we)
@@ -158,8 +160,16 @@ func _show_main() -> void:
 	var box := _new_page("")
 	box.add_child(UITheme.label("TUNNEL BREACH", 52, UITheme.ACCENT))
 	box.add_child(UITheme.label("2.5D tactical shooter on a speeding train", 20, Color(0.85, 0.88, 0.95)))
-	box.add_child(_spacer(12))
+	var lang := UITheme.button("English" if I18n.is_zh() else "中文", func() -> void:
+		GameState.language = "en" if I18n.is_zh() else "zh"
+		GameState.apply_language()
+		GameState.save_settings()
+		_show_main(), 160)
+	lang.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	box.add_child(lang)
+	box.add_child(_spacer(6))
 	box.add_child(UITheme.button("Campaign", _show_campaign))
+	box.add_child(UITheme.button("Practice vs Bots", _show_practice))
 	box.add_child(UITheme.button("Local Versus (same screen)", _show_versus))
 	box.add_child(UITheme.button("Online Versus", _show_online))
 	box.add_child(UITheme.button("Settings", _show_settings))
@@ -173,7 +183,7 @@ func _show_main() -> void:
 func _show_campaign() -> void:
 	var box := _new_page("CAMPAIGN")
 	var total := LevelDB.CAMPAIGN.size() * 3
-	box.add_child(UITheme.label("Stars collected: %d / %d" % [GameState.total_stars(), total], 18, Color(1.0, 0.85, 0.4)))
+	box.add_child(UITheme.label(tr("Stars collected: %d / %d") % [GameState.total_stars(), total], 18, Color(1.0, 0.85, 0.4)))
 	box.add_child(_character_picker("Your character", 0))
 	const GOALS := {"eliminate": "CLEAR", "waves": "SURVIVE WAVES", "exit": "REACH EXIT", "boss": "BOSS"}
 	for chapter in LevelDB.CHAPTERS:
@@ -185,13 +195,13 @@ func _show_campaign() -> void:
 			var stars := int(GameState.stage_stars.get(i, 0))
 			var star_text := "*".repeat(stars) + "-".repeat(3 - stars)
 			var goal: String = GOALS.get(String(lv.get("objective", "eliminate")), "CLEAR")
-			var text := ("LOCKED   " + String(lv["title"])) if locked else "%s   [%s]" % [String(lv["title"]), star_text]
+			var text := (tr("LOCKED") + "   " + tr(String(lv["title"]))) if locked else "%s   [%s]" % [tr(String(lv["title"])), star_text]
 			var idx := i
 			var b := UITheme.button(text, func() -> void: GameState.start_campaign(idx), 440)
 			b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 			b.disabled = locked
 			box.add_child(b)
-			var d := UITheme.label("%s  -  %s" % [goal, String(lv["subtitle"])], 15, Color(0.8, 0.82, 0.9))
+			var d := UITheme.label("%s  -  %s" % [tr(goal), tr(String(lv["subtitle"]))], 15, Color(0.8, 0.82, 0.9))
 			d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			d.custom_minimum_size.x = 440
 			box.add_child(d)
@@ -217,22 +227,54 @@ func _show_versus() -> void:
 	var maps := LevelDB.VERSUS.keys()
 	var mb := OptionButton.new()
 	for k in maps:
-		mb.add_item(String(LevelDB.VERSUS[k]["title"]).replace("Versus - ", ""))
+		mb.add_item(tr(String(LevelDB.VERSUS[k]["title"]).replace("Versus - ", "")))
 	mb.select(maxi(maps.find(GameState.versus_map), 0))
 	mb.item_selected.connect(func(i: int) -> void: GameState.versus_map = maps[i])
 	map_row.add_child(mb)
 	box.add_child(map_row)
-	var help := UITheme.label(
-		"P1: WASD move, Space fire (or mouse aim + click), Q grenade, Shift dash, E swap, R reload\n" +
-		"P2: Arrows move, Enter/Num0 fire, / grenade, . dash, , swap\n" +
-		"Gamepads: left stick move, right stick aim, RT fire, LB grenade, A dash, Y swap\n" +
-		"Touch: each player gets one half of the screen (stick + FIRE).", 15, Color(0.82, 0.85, 0.92))
+	var help := UITheme.label(I18n.long("versus_help"), 15, Color(0.82, 0.85, 0.92))
 	help.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	box.add_child(help)
 	box.add_child(UITheme.button("Start Match", func() -> void:
 		GameState.save_settings()
 		GameState.start_local_versus()))
 	box.add_child(UITheme.button("Back", _show_main))
+
+
+func _show_practice() -> void:
+	var box := _new_page("PRACTICE VS BOTS")
+	box.add_child(_character_picker("Your character", 0))
+	box.add_child(_option_row("Map ", LevelDB.VERSUS.keys().map(func(k: String) -> String:
+		return String(LevelDB.VERSUS[k]["title"]).replace("Versus - ", "")),
+		maxi(LevelDB.VERSUS.keys().find(GameState.versus_map), 0),
+		func(i: int) -> void: GameState.versus_map = LevelDB.VERSUS.keys()[i]))
+	box.add_child(_option_row("Bots ", ["1", "2", "3", "4", "5", "6", "7"], GameState.practice_bots - 1,
+		func(i: int) -> void: GameState.practice_bots = i + 1))
+	box.add_child(_option_row("Difficulty ", ["Easy", "Normal", "Hard"], GameState.practice_difficulty,
+		func(i: int) -> void: GameState.practice_difficulty = i))
+	var kills := [3, 5, 10, 15]
+	box.add_child(_option_row("Kills to win ", ["3", "5", "10", "15"], maxi(kills.find(GameState.kills_to_win), 0),
+		func(i: int) -> void: GameState.kills_to_win = kills[i]))
+	var help := UITheme.label("Free-for-all against computer players. Bots hunt you down, grab items and respawn.", 15, Color(0.82, 0.85, 0.92))
+	help.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	help.custom_minimum_size.x = 440
+	box.add_child(help)
+	box.add_child(UITheme.button("Start Practice", func() -> void:
+		GameState.save_settings()
+		GameState.start_practice()))
+	box.add_child(UITheme.button("Back", _show_main))
+
+
+func _option_row(title: String, items: Array, selected: int, on_select: Callable) -> Control:
+	var row := HBoxContainer.new()
+	row.add_child(UITheme.label(tr(title), 20))
+	var ob := OptionButton.new()
+	for t in items:
+		ob.add_item(tr(String(t)))
+	ob.select(clampi(selected, 0, items.size() - 1))
+	ob.item_selected.connect(on_select)
+	row.add_child(ob)
+	return row
 
 
 func _show_online() -> void:
@@ -259,10 +301,7 @@ func _show_online() -> void:
 	_status = UITheme.label("", 16, Color(1, 0.85, 0.5))
 	_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	box.add_child(_status)
-	var help := UITheme.label(
-		"Free-for-all deathmatch on a dedicated server. Host one with the Dockerfile in the repo " +
-		"(see README: Render / Fly.io / your own PC), then share its address. " +
-		"Web players need a wss:// (TLS) address.", 15, Color(0.82, 0.85, 0.92))
+	var help := UITheme.label(I18n.long("online_help"), 15, Color(0.82, 0.85, 0.92))
 	help.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	box.add_child(help)
 	box.add_child(UITheme.button("Back", func() -> void:
@@ -297,6 +336,28 @@ func _show_settings() -> void:
 	tm.item_selected.connect(func(i: int) -> void: GameState.touch_mode = i)
 	row.add_child(tm)
 	box.add_child(row)
+	var lrow := HBoxContainer.new()
+	lrow.add_child(UITheme.label("Language ", 18))
+	var lo := OptionButton.new()
+	for t in ["Auto", "English", "中文"]:
+		lo.add_item(t)
+	lo.select(["auto", "en", "zh"].find(GameState.language))
+	lo.item_selected.connect(func(i: int) -> void:
+		GameState.language = ["auto", "en", "zh"][i]
+		GameState.apply_language()
+		GameState.save_settings()
+		_show_settings())
+	lrow.add_child(lo)
+	box.add_child(lrow)
+	var grow := HBoxContainer.new()
+	grow.add_child(UITheme.label("Graphics ", 18))
+	var go := OptionButton.new()
+	for t in ["Auto", "Low (faster)", "High"]:
+		go.add_item(t)
+	go.select(GameState.quality + 1)
+	go.item_selected.connect(func(i: int) -> void: GameState.quality = i - 1)
+	grow.add_child(go)
+	box.add_child(grow)
 	box.add_child(UITheme.button("Save & Back", func() -> void:
 		GameState.save_settings()
 		_show_main()))
@@ -304,20 +365,7 @@ func _show_settings() -> void:
 
 func _show_howto() -> void:
 	var box := _new_page("HOW TO PLAY")
-	var text := UITheme.label(
-		"GOAL\nCampaign: clear every hostile in the car. Versus: first to the kill target wins.\n\n" +
-		"TUNNELS\nEvery 15 s the train enters a tunnel and everything goes black. Your flashlight turns on. " +
-		"In the dark enemies only see 3.5 m - unless your light hits them or you fire.\n\n" +
-		"COVER\nCrates, counters, fridges and seat backs stop bullets. Enemies hide, then peek to shoot. " +
-		"Flank them or catch them peeking. Red barrels explode.\n\n" +
-		"ITEMS\nMedkit +40 HP, Armor +50 (absorbs 60% damage), Ammo, Grenades, SMG, Scatter Gun, Rail Rifle. " +
-		"You carry two guns - SWAP between them.\n\n" +
-		"CONTROLS (phone)\nLeft stick move, right stick aim - push past the red ring to fire. BOMB, DASH, SWAP, R buttons.\n\n" +
-		"CONTROLS (PC / Mac)\nWASD or arrow keys move. Mouse aim + left click fire, or keyboard only: " +
-		"J / Ctrl / Enter fire (auto-aims at the nearest visible enemy). Right click or Q grenade, " +
-		"Space/Shift dash, E swap, R reload, Esc pause. Menus: arrow keys + Enter.\n\n" +
-		"GAMEPAD\nLeft stick move, right stick aim, RT fire, LB grenade, A dash, X reload, Y swap, Start pause.",
-		16, Color(0.9, 0.92, 0.97))
+	var text := UITheme.label(I18n.long("howto"), 16, Color(0.9, 0.92, 0.97))
 	text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	text.custom_minimum_size.x = 460
 	box.add_child(text)
@@ -326,10 +374,10 @@ func _show_howto() -> void:
 
 func _character_picker(title: String, index: int) -> Control:
 	var row := HBoxContainer.new()
-	row.add_child(UITheme.label(title + "  ", 18))
+	row.add_child(UITheme.label(tr(title) + "  ", 18))
 	var ob := OptionButton.new()
 	for c in GameState.CHARACTERS:
-		ob.add_item(c.replace("_", " "))
+		ob.add_item(tr(c.replace("_", " ")))
 	ob.select(maxi(GameState.CHARACTERS.find(GameState.p_characters[index]), 0))
 	ob.item_selected.connect(func(i: int) -> void:
 		GameState.p_characters[index] = GameState.CHARACTERS[i]

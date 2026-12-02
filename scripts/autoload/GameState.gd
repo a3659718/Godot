@@ -3,9 +3,12 @@ extends Node
 ## Also parses command-line arguments for the dedicated server:
 ##   godot --headless --path . -- --server [--port 9080] [--map versus_lounge] [--kills 10]
 
-enum Mode { CAMPAIGN, LOCAL_VERSUS, ONLINE }
+enum Mode { CAMPAIGN, LOCAL_VERSUS, ONLINE, PRACTICE }
 
-const CHARACTERS: PackedStringArray = ["Rogue", "Rogue_Hooded", "Mage"]
+const CHARACTERS: PackedStringArray = ["Rogue", "Rogue_Hooded", "Mage", "Knight", "Barbarian",
+	"Skeleton_Warrior", "Skeleton_Rogue", "Skeleton_Mage", "Skeleton_Minion"]
+## Bot names for practice mode.
+const BOT_NAMES: PackedStringArray = ["Ace", "Blaze", "Cobra", "Dash", "Echo", "Fox", "Ghost", "Hawk"]
 const DEFAULT_SERVER_URL := "ws://localhost:9080"
 const SAVE_PATH := "user://settings.cfg"
 const GAME_SCENE := "res://scenes/Game.tscn"
@@ -24,6 +27,10 @@ var haptics: bool = true
 var sfx_volume: float = 0.8
 var touch_mode: int = 0  # 0 = auto, 1 = always on, 2 = off
 var campaign_unlocked: int = 1
+var language: String = "auto"  # auto / en / zh
+var quality: int = -1           # -1 auto, 0 low, 1 high
+var practice_bots: int = 3
+var practice_difficulty: int = 1  # 0 easy, 1 normal, 2 hard
 var stage_stars: Dictionary = {}  # stage index -> best stars (1..3)
 
 # Dedicated server
@@ -42,8 +49,11 @@ var start_in_tunnel: bool = false
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	load_settings()
+	I18n.install()
+	apply_language()
 	_parse_cmdline()
 	_read_url_params()
+	apply_language()  # command line may override (--zh)
 
 
 func _parse_cmdline() -> void:
@@ -73,6 +83,8 @@ func _parse_cmdline() -> void:
 				debug_log = true
 			"--tunnel":
 				start_in_tunnel = true
+			"--zh":
+				language = "zh"
 			_:
 				if a.begins_with("--start="):
 					autostart = a.substr(8)
@@ -82,6 +94,10 @@ func _parse_cmdline() -> void:
 					server_url = a.substr(6)
 				elif a.begins_with("--name="):
 					player_name = a.substr(7)
+				elif a.begins_with("--bots="):
+					practice_bots = clampi(int(a.substr(7)), 1, 7)
+				elif a.begins_with("--difficulty="):
+					practice_difficulty = clampi(int(a.substr(13)), 0, 2)
 		i += 1
 	# Hosting platforms (Render, Fly, Railway...) pass the port through $PORT.
 	if is_dedicated_server and OS.has_environment("PORT"):
@@ -108,6 +124,21 @@ func wants_touch_controls() -> bool:
 	return false
 
 
+## Applies the language setting (auto follows the OS: Chinese for zh_* locales).
+func apply_language() -> void:
+	var lang := language
+	if lang == "auto":
+		lang = "zh" if OS.get_locale().begins_with("zh") else "en"
+	TranslationServer.set_locale("zh_TW" if lang == "zh" else "en")
+
+
+## Low quality: no glow/fog, no flashlight shadows, 75% 3D resolution (phones).
+func is_low_quality() -> bool:
+	if quality == -1:
+		return OS.has_feature("mobile") or OS.has_feature("web_android") or OS.has_feature("web_ios")
+	return quality == 0
+
+
 func vibrate(ms: int) -> void:
 	if haptics and not is_dedicated_server:
 		Input.vibrate_handheld(ms)
@@ -124,6 +155,12 @@ func start_campaign(index: int) -> void:
 
 func start_local_versus() -> void:
 	mode = Mode.LOCAL_VERSUS
+	get_tree().paused = false
+	get_tree().change_scene_to_file(GAME_SCENE)
+
+
+func start_practice() -> void:
+	mode = Mode.PRACTICE
 	get_tree().paused = false
 	get_tree().change_scene_to_file(GAME_SCENE)
 
@@ -171,6 +208,11 @@ func save_settings() -> void:
 	cfg.set_value("options", "sfx_volume", sfx_volume)
 	cfg.set_value("options", "touch_mode", touch_mode)
 	cfg.set_value("progress", "campaign_unlocked", campaign_unlocked)
+	cfg.set_value("options", "language", language)
+	cfg.set_value("options", "quality", quality)
+	cfg.set_value("practice", "bots", practice_bots)
+	cfg.set_value("practice", "difficulty", practice_difficulty)
+	cfg.set_value("practice", "map", versus_map)
 	cfg.set_value("progress", "stars", stage_stars)
 	cfg.save(SAVE_PATH)
 
@@ -188,4 +230,9 @@ func load_settings() -> void:
 	sfx_volume = cfg.get_value("options", "sfx_volume", sfx_volume)
 	touch_mode = cfg.get_value("options", "touch_mode", touch_mode)
 	campaign_unlocked = cfg.get_value("progress", "campaign_unlocked", campaign_unlocked)
+	language = cfg.get_value("options", "language", language)
+	quality = cfg.get_value("options", "quality", quality)
+	practice_bots = cfg.get_value("practice", "bots", practice_bots)
+	practice_difficulty = cfg.get_value("practice", "difficulty", practice_difficulty)
+	versus_map = cfg.get_value("practice", "map", versus_map)
 	stage_stars = cfg.get_value("progress", "stars", stage_stars)

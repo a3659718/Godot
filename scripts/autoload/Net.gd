@@ -50,11 +50,11 @@ func join(url: String) -> Error:
 	peer = WebSocketMultiplayerPeer.new()
 	var err := peer.create_client(url)
 	if err != OK:
-		status_changed.emit("Invalid address: %s" % error_string(err))
+		status_changed.emit(tr("Invalid address: %s") % error_string(err))
 		return err
 	multiplayer.multiplayer_peer = peer
 	is_online = true
-	status_changed.emit("Connecting to %s ..." % url)
+	status_changed.emit(tr("Connecting to %s ...") % url)
 	return OK
 
 
@@ -75,19 +75,19 @@ func is_client() -> bool:
 
 
 func _on_connected() -> void:
-	status_changed.emit("Connected!")
+	status_changed.emit(tr("Connected!"))
 	connected.emit()
 
 
 func _on_failed() -> void:
 	is_online = false
-	status_changed.emit("Connection failed. Check the server address and that the server is running.")
+	status_changed.emit(tr("Connection failed. Check the server address and that the server is running."))
 	connection_failed.emit()
 
 
 func _on_server_disconnected() -> void:
 	is_online = false
-	status_changed.emit("Disconnected from server.")
+	status_changed.emit(tr("Disconnected from server."))
 	server_disconnected.emit()
 
 

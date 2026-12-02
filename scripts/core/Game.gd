@@ -74,6 +74,8 @@ func _ready() -> void:
 			_start_campaign()
 		GameState.Mode.LOCAL_VERSUS:
 			_start_local_versus()
+		GameState.Mode.PRACTICE:
+			_start_practice()
 		GameState.Mode.ONLINE:
 			if _is_server:
 				_start_server()
@@ -96,13 +98,16 @@ func _build_world() -> void:
 	env.ambient_light_color = Color(0.85, 0.88, 0.95)
 	env.ambient_light_energy = 0.5
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	env.glow_enabled = true
+	env.glow_enabled = not GameState.is_low_quality()
 	env.glow_intensity = 0.7
 	env.glow_bloom = 0.05
 	env.glow_hdr_threshold = 1.0
 	env.fog_enabled = true
 	env.fog_light_color = Color(0.55, 0.62, 0.72)
 	env.fog_density = 0.0025
+	if GameState.is_low_quality():
+		env.fog_enabled = false
+		get_viewport().scaling_3d_scale = 0.75
 	var we := WorldEnvironment.new()
 	we.name = "WorldEnvironment"
 	we.environment = env
@@ -254,6 +259,8 @@ func _spawn_enemy(e: Array) -> Soldier:
 		"scale": def.get("scale", 1.0)}, free_pos(float(e[1]), float(e[2])))
 	_enemy_seq += 1
 	s.aim_yaw = randf_range(-PI, PI)
+	if def.has("tint"):
+		s.visual.set_tint(def["tint"])
 	var brain := AIBrain.new()
 	brain.soldier = s
 	brain.aim_time = def["aim_time"]
@@ -362,16 +369,16 @@ func _update_objective() -> void:
 	match objective:
 		"waves":
 			var total: int = level.get("waves", []).size()
-			hud.set_objective("WAVE %d / %d   -   HOSTILES: %d" % [mini(_wave + 1, total), total, _enemies_left()])
+			hud.set_objective(tr("WAVE %d / %d   -   HOSTILES: %d") % [mini(_wave + 1, total), total, _enemies_left()])
 		"exit":
-			hud.set_objective("REACH THE EXIT   (hostiles: %d)" % _enemies_left())
+			hud.set_objective(tr("REACH THE EXIT   (hostiles: %d)") % _enemies_left())
 		"boss":
 			if _boss and not _boss.is_dead:
-				hud.set_objective("BOSS  %d / %d HP   -   ESCORTS: %d" % [_boss.health, _boss.max_health, _enemies_left() - 1])
+				hud.set_objective(tr("BOSS  %d / %d HP   -   ESCORTS: %d") % [_boss.health, _boss.max_health, _enemies_left() - 1])
 			else:
 				hud.set_objective("BOSS DOWN")
 		_:
-			hud.set_objective("HOSTILES: %d" % _enemies_left())
+			hud.set_objective(tr("HOSTILES: %d") % _enemies_left())
 
 
 func _campaign_won() -> void:
@@ -393,7 +400,7 @@ func _campaign_won() -> void:
 	buttons.append(["Replay", func() -> void: GameState.start_campaign(GameState.level_index)])
 	buttons.append(["Main Menu", GameState.go_to_menu])
 	var secs := int(_elapsed)
-	var detail := "Stars  [ %s ]     Time %d:%02d (par %d:%02d)     HP %d%%" % [star_text, secs / 60, secs % 60,
+	var detail := tr("Stars  [ %s ]     Time %d:%02d (par %d:%02d)     HP %d%%") % [star_text, secs / 60, secs % 60,
 		int(par) / 60, int(par) % 60, int(hp_ratio * 100.0)]
 	_dbg("STARS %d time=%d hp=%d%%" % [stars, secs, int(hp_ratio * 100.0)])
 	hud.show_end("ALL STAGES CLEARED!" if last else "STAGE CLEAR", detail, Color(0.5, 1.0, 0.6), buttons)
@@ -429,7 +436,7 @@ func _start_local_versus() -> void:
 	hud.add_player_panel(p2, true)
 	var targets: Array[Node3D] = [p1, p2]
 	cam.set_targets(targets)
-	hud.show_banner("VERSUS", "First to %d kills wins" % kills_to_win)
+	hud.show_banner("VERSUS", tr("First to %d kills wins") % kills_to_win)
 	_update_scoreboard()
 
 
@@ -440,20 +447,122 @@ func _update_scoreboard() -> void:
 	list.sort_custom(func(a: Soldier, b: Soldier) -> bool: return a.kills > b.kills)
 	var parts := PackedStringArray()
 	for s: Soldier in list.slice(0, 4):
-		parts.append("%s %d" % [s.display_name, s.kills])
-	hud.set_scoreboard("   |   ".join(parts) + ("   (first to %d)" % kills_to_win))
+		parts.append("%s %d" % [_shown_name(s), s.kills])
+	hud.set_scoreboard("   |   ".join(parts) + "   " + (tr("(first to %d)") % kills_to_win))
 
 
 func _round_won(winner: Soldier) -> void:
 	_dbg("ROUND WON by %s" % winner.display_name)
 	round_over = true
 	winner.cheer = true
-	if mode == GameState.Mode.LOCAL_VERSUS:
-		hud.show_end("%s WINS!" % winner.display_name, "Final score - first to %d kills" % kills_to_win, winner.label_color,
-			[["Rematch", func() -> void: GameState.start_local_versus()], ["Main Menu", GameState.go_to_menu]])
+	if mode == GameState.Mode.LOCAL_VERSUS or mode == GameState.Mode.PRACTICE:
+		var again := GameState.start_practice if mode == GameState.Mode.PRACTICE else GameState.start_local_versus
+		hud.show_end(tr("%s WINS!") % tr(winner.display_name), tr("Final score - first to %d kills") % kills_to_win, winner.label_color,
+			[["Rematch", again], ["Main Menu", GameState.go_to_menu]])
 	elif _is_server:
 		Net.s_match.rpc(true, winner.soldier_id)
 		_match_reset_t = MATCH_RESET_DELAY
+
+
+# ================================================================ practice vs bots
+
+const DIFFICULTY := [
+	{"aim_time": 0.95, "damage_scale": 0.3, "spread": 7.0, "range": 12.0, "hp": 80},
+	{"aim_time": 0.6, "damage_scale": 0.45, "spread": 3.5, "range": 16.0, "hp": 100},
+	{"aim_time": 0.32, "damage_scale": 0.65, "spread": 1.0, "range": 20.0, "hp": 100},
+]
+const BOT_TINTS: Array[Color] = [Color(1.0, 0.3, 0.3), Color(0.3, 0.6, 1.0), Color(0.4, 1.0, 0.4), Color(1.0, 0.85, 0.2),
+	Color(0.85, 0.4, 1.0), Color(1.0, 0.55, 0.2), Color(0.3, 1.0, 0.95)]
+
+
+## Free-for-all against computer players on a versus map. Bots hunt, pick up items and respawn.
+func _start_practice() -> void:
+	kills_to_win = GameState.kills_to_win
+	_add_random_spawns(8)
+	var pads := Input.get_connected_joypads()
+	var p := _spawn_soldier({"id": 1, "team": 1, "name": "You", "character": GameState.p_characters[0],
+		"is_player": true, "is_local": true, "label_color": PLAYER_COLORS[0]}, spawn_points[0])
+	_attach_local_controller(p, LocalInputController.Scheme.SOLO, pads[0] if pads.size() > 0 else -1,
+		TouchControls.Layout.TWIN_STICK)
+	hud.add_player_panel(p, false)
+	var diff: Dictionary = DIFFICULTY[clampi(GameState.practice_difficulty, 0, 2)]
+	var pool := Array(GameState.CHARACTERS)
+	pool.erase(GameState.p_characters[0])
+	pool.shuffle()
+	for i in clampi(GameState.practice_bots, 1, 7):
+		var bot_id := 2 + i
+		var pos := spawn_points[(i + 1) % spawn_points.size()]
+		var b := _spawn_soldier({"id": bot_id, "team": bot_id, "name": GameState.BOT_NAMES[i % GameState.BOT_NAMES.size()],
+			"character": pool[i % pool.size()], "is_player": true, "is_local": false, "hp": diff["hp"],
+			"damage_scale": diff["damage_scale"], "label_color": PLAYER_COLORS[(i + 1) % PLAYER_COLORS.size()]}, free_pos(pos.x, pos.z))
+		if i >= pool.size():
+			b.visual.set_tint(BOT_TINTS[i % BOT_TINTS.size()])
+		var brain := AIBrain.new()
+		brain.soldier = b
+		brain.hunt = true
+		brain.aim_time = diff["aim_time"]
+		brain.extra_spread = diff["spread"]
+		brain.day_range = diff["range"]
+		brain.view_cos = cos(deg_to_rad(100.0))
+		b.add_child(brain)
+	var targets: Array[Node3D] = [p]
+	cam.set_targets(targets)
+	hud.show_banner("PRACTICE", tr("First to %d kills wins") % kills_to_win)
+	_update_scoreboard()
+
+
+## Extra random spawn points on free floor so up to 8 fighters never start on top of each other.
+func _add_random_spawns(count: int) -> void:
+	var tries := 0
+	while count > 0 and tries < 300:
+		tries += 1
+		var p := Vector3(randf_range(-builder.half_w + 1.0, builder.half_w - 1.0), 0, randf_range(-builder.half_l + 1.5, builder.half_l - 1.5))
+		if builder.is_point_free(p, 0.6):
+			spawn_points.append(p)
+			count -= 1
+
+
+## Display name in the current language (enemy keys like "grunt_smg" get a readable name).
+func _shown_name(s: Soldier) -> String:
+	if s == null:
+		return "?"
+	var key := s.display_name
+	var t := tr(key)
+	return t if t != key else key.replace("_", " ").capitalize() if key.contains("_") else key
+
+
+# ---------------------------------------------------------------- floating damage numbers
+
+var _dmg_labels: Array[Label3D] = []
+var _dmg_cursor: int = 0
+
+
+func _damage_number(pos: Vector3, amount: int, on_me: bool) -> void:
+	if GameState.is_dedicated_server or amount <= 0:
+		return
+	if _dmg_labels.is_empty():
+		for i in 14:
+			var l := Label3D.new()
+			l.font = UITheme.font()
+			l.font_size = 46
+			l.outline_size = 10
+			l.pixel_size = 0.006
+			l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+			l.no_depth_test = true
+			l.visible = false
+			add_child(l)
+			_dmg_labels.append(l)
+	var l := _dmg_labels[_dmg_cursor]
+	_dmg_cursor = (_dmg_cursor + 1) % _dmg_labels.size()
+	l.text = str(amount)
+	l.modulate = Color(1.0, 0.35, 0.3) if on_me else Color(1.0, 0.95, 0.6)
+	l.position = pos + Vector3(randf_range(-0.3, 0.3), 0, randf_range(-0.3, 0.3))
+	l.visible = true
+	var tw := l.create_tween()
+	tw.set_parallel(true)
+	tw.tween_property(l, "position:y", l.position.y + 1.0, 0.7)
+	tw.tween_property(l, "modulate:a", 0.0, 0.7).set_delay(0.25)
+	tw.chain().tween_callback(l.hide)
 
 
 # ================================================================ shared events
@@ -464,7 +573,7 @@ func _on_soldier_died(s: Soldier, killer_id: int) -> void:
 	var killer: Soldier = soldiers.get(killer_id)
 	if killer and killer != s and not round_over:
 		killer.kills += 1
-	var killer_name: String = killer.display_name if killer and killer != s else "the train"
+	var killer_name: String = _shown_name(killer) if killer and killer != s else tr("the train")
 	_dbg("KILL %s -> %s" % [killer_name, s.display_name])
 	if mode == GameState.Mode.CAMPAIGN:
 		if s.is_player:
@@ -472,7 +581,7 @@ func _on_soldier_died(s: Soldier, killer_id: int) -> void:
 			if not round_over:
 				_campaign_lost()
 		else:
-			hud.push_killfeed("%s down" % s.display_name.capitalize(), Color(0.8, 0.9, 1.0))
+			hud.push_killfeed(tr("%s down") % _shown_name(s), Color(0.8, 0.9, 1.0))
 			_update_objective()
 			if round_over:
 				return
@@ -492,7 +601,7 @@ func _on_soldier_died(s: Soldier, killer_id: int) -> void:
 					if _enemies_left() == 0:
 						_campaign_won()
 		return
-	hud.push_killfeed("%s  >  %s" % [killer_name, s.display_name], killer.label_color if killer else Color.WHITE)
+	hud.push_killfeed("%s  >  %s" % [killer_name, _shown_name(s)], killer.label_color if killer else Color.WHITE)
 	if _is_server:
 		Net.s_kill.rpc(killer_id, s.soldier_id)
 	_update_scoreboard()
@@ -503,6 +612,7 @@ func _on_soldier_died(s: Soldier, killer_id: int) -> void:
 
 
 func _on_soldier_damaged(s: Soldier, amount: int, attacker_id: int) -> void:
+	_damage_number(s.global_position + Vector3(0, 2.0 * s.body_scale, 0), amount, s.is_local)
 	if s.is_local:
 		hud.pulse_damage(amount)
 		cam.add_shake(0.3)
@@ -575,7 +685,7 @@ func _process(delta: float) -> void:
 			_wave += 1
 			for e in level.get("waves", [])[_wave]:
 				_spawn_enemy(e)
-			hud.show_banner("WAVE %d" % (_wave + 1), "More of them are coming!")
+			hud.show_banner(tr("WAVE %d") % (_wave + 1), "More of them are coming!")
 			_dbg("WAVE %d" % (_wave + 1))
 			_update_objective()
 	if objective == "boss" and _boss and not round_over and Engine.get_process_frames() % 10 == 0:
@@ -824,7 +934,7 @@ func client_on_spawn(slot: int, player_name: String, character: String, pos: Vec
 		hud.add_player_panel(s, false)
 		var targets: Array[Node3D] = [s]
 		cam.set_targets(targets)
-		hud.show_banner("ONLINE DEATHMATCH", "First to %d kills" % kills_to_win)
+		hud.show_banner("ONLINE DEATHMATCH", tr("First to %d kills") % kills_to_win)
 	_update_scoreboard()
 
 
@@ -832,7 +942,7 @@ func client_on_despawn(slot: int) -> void:
 	var s: Soldier = soldiers.get(slot)
 	if s:
 		soldiers.erase(slot)
-		hud.push_killfeed("%s left" % s.display_name, Color(0.7, 0.7, 0.7))
+		hud.push_killfeed(tr("%s left") % s.display_name, Color(0.7, 0.7, 0.7))
 		s.queue_free()
 	_update_scoreboard()
 
@@ -914,7 +1024,7 @@ func client_on_kill(killer: int, victim: int) -> void:
 	var k: Soldier = soldiers.get(killer)
 	var v: Soldier = soldiers.get(victim)
 	var vn := v.display_name if v else "?"
-	var kn := k.display_name if k and k != v else "the train"
+	var kn := k.display_name if k and k != v else tr("the train")
 	hud.push_killfeed("%s  >  %s" % [kn, vn], k.label_color if k else Color.WHITE)
 	if v and not v.is_dead:
 		v.die(killer)
@@ -954,7 +1064,7 @@ func client_on_match(over: bool, winner: int) -> void:
 		var wn := w.display_name if w else "?"
 		if w:
 			w.cheer = true
-		hud.show_end("%s WINS!" % wn, "Next round starts in a few seconds...", w.label_color if w else Color.WHITE,
+		hud.show_end(tr("%s WINS!") % wn, "Next round starts in a few seconds...", w.label_color if w else Color.WHITE,
 			[["Main Menu", GameState.go_to_menu]])
 	else:
 		for s: Soldier in soldiers.values():
