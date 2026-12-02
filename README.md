@@ -4,7 +4,7 @@
 
 以 **Godot 4.3** 製作。支援**單人戰役**、**本機同螢幕對戰**、**線上對戰**，可在**瀏覽器、Android、Windows、Mac** 遊玩。
 
-### ▶ 立即遊玩：**https://a3659718.github.io/Godot/**
+### ▶ 立即遊玩：**[https://a3659718.github.io/Godot/](https://a3659718.github.io/Godot/)**
 
 | 主選單 | 貨運車廂（白天） |
 |---|---|
@@ -64,11 +64,11 @@
 ## 2. 快速開始
 
 ### 方式 A：直接在瀏覽器玩（最簡單）
-打開 **https://a3659718.github.io/Godot/**。手機、平板、Windows、Mac 都可以。第一次載入約 45 MB，之後瀏覽器會快取。
+打開 **[https://a3659718.github.io/Godot/](https://a3659718.github.io/Godot/)**。手機、平板、Windows、Mac 都可以。第一次載入約 45 MB，之後瀏覽器會快取。
 
 ### 方式 B：用 Godot 編輯器開啟原始碼
-1. 下載 **Godot 4.3 以上（標準版，不是 .NET 版）**：https://godotengine.org/download
-2. 取得專案：`git clone https://github.com/a3659718/Godot.git`（或在 GitHub 按 **Code → Download ZIP**）
+1. 下載 **Godot 4.3 以上（標準版，不是 .NET 版）**：[https://godotengine.org/download](https://godotengine.org/download)
+2. 取得專案：`git clone https://github.com/a3659718/Godot.git`（或在 [GitHub 專案頁](https://github.com/a3659718/Godot) 按 **Code → Download ZIP**）
 3. Godot → **Import** → 選 `project.godot` → **Import & Edit**（第一次會花十幾秒匯入 3D 素材）
 4. 按 **F5**（Mac：**⌘B**）執行
 
@@ -216,7 +216,7 @@
 > 網頁版（https 網址）只能連 **wss://**（加密）伺服器。Render、Fly.io 會自動提供 wss。在自己電腦架的 `ws://` 只能給原生版（Windows／Mac／Android）或本機網頁測試用。
 
 ### 方式 A：Render（免費、最簡單，推薦）
-1. 到 https://render.com 用 GitHub 帳號登入。
+1. 到 [https://render.com](https://render.com) 用 GitHub 帳號登入。
 2. **New + → Blueprint** → 選這個 repo（`a3659718/Godot`）。Render 會讀 `render.yaml`，用 `Dockerfile` 建立一個免費的 Web Service。
 3. 部署完成後會得到網址，例如 `https://tunnel-breach-server.onrender.com`。
 4. 遊戲內伺服器位址填 **`wss://tunnel-breach-server.onrender.com`**。
@@ -369,7 +369,7 @@ ATTACK：看得到 → 瞄準（反應時間）→ 點放 → 回掩體
 ```bash
 GODOT=/Applications/Godot.app/Contents/MacOS/Godot ./tools/deploy_web.sh
 ```
-只想本機測試：Windows 加 `-NoPush`，Mac 前面加 `NO_PUSH=1`。本機預覽：`python -m http.server 8060 --directory build/web` 後開 http://localhost:8060。
+只想本機測試：Windows 加 `-NoPush`，Mac 前面加 `NO_PUSH=1`。本機預覽：`python -m http.server 8060 --directory build/web` 後開 [http://localhost:8060](http://localhost:8060)。
 
 網頁版用 **Compatibility（WebGL 2）** 渲染器、**單執行緒**匯出（GitHub Pages 無法提供多執行緒需要的 COOP/COEP 標頭）。
 
@@ -420,7 +420,7 @@ godot --headless --path . --fixed-fps 60 --quit-after 4200 -- --start=campaign -
 
 ## 14. 疑難排解 FAQ
 
-**Q：網頁黑畫面或卡在載入？** 確認瀏覽器支援 WebGL 2（https://get.webgl.org/webgl2/），Safari 需 15 以上。
+**Q：網頁黑畫面或卡在載入？** 確認瀏覽器支援 WebGL 2（[https://get.webgl.org/webgl2/](https://get.webgl.org/webgl2/)），Safari 需 15 以上。
 
 **Q：網頁版時間停住？** 分頁被隱藏或最小化時瀏覽器會暫停動畫，切回分頁即可。
 
