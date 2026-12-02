@@ -24,6 +24,7 @@ var haptics: bool = true
 var sfx_volume: float = 0.8
 var touch_mode: int = 0  # 0 = auto, 1 = always on, 2 = off
 var campaign_unlocked: int = 1
+var stage_stars: Dictionary = {}  # stage index -> best stars (1..3)
 
 # Dedicated server
 var is_dedicated_server: bool = false
@@ -140,6 +141,19 @@ func go_to_menu() -> void:
 	get_tree().change_scene_to_file(MENU_SCENE)
 
 
+func record_stars(index: int, stars: int) -> void:
+	if stars > int(stage_stars.get(index, 0)):
+		stage_stars[index] = stars
+		save_settings()
+
+
+func total_stars() -> int:
+	var t := 0
+	for k in stage_stars:
+		t += int(stage_stars[k])
+	return t
+
+
 func unlock_level(index: int) -> void:
 	if index + 1 > campaign_unlocked:
 		campaign_unlocked = mini(index + 1, LevelDB.CAMPAIGN.size())
@@ -157,6 +171,7 @@ func save_settings() -> void:
 	cfg.set_value("options", "sfx_volume", sfx_volume)
 	cfg.set_value("options", "touch_mode", touch_mode)
 	cfg.set_value("progress", "campaign_unlocked", campaign_unlocked)
+	cfg.set_value("progress", "stars", stage_stars)
 	cfg.save(SAVE_PATH)
 
 
@@ -173,3 +188,4 @@ func load_settings() -> void:
 	sfx_volume = cfg.get_value("options", "sfx_volume", sfx_volume)
 	touch_mode = cfg.get_value("options", "touch_mode", touch_mode)
 	campaign_unlocked = cfg.get_value("progress", "campaign_unlocked", campaign_unlocked)
+	stage_stars = cfg.get_value("progress", "stars", stage_stars)

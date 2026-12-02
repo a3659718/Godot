@@ -87,6 +87,7 @@ func _build_flashes() -> void:
 	_muzzle_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	_muzzle_material.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
 	_muzzle_material.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	_muzzle_material.billboard_keep_scale = true  # otherwise billboards ignore the flash size
 	_muzzle_material.albedo_texture = tex
 	_muzzle_material.albedo_color = Color(1.0, 0.8, 0.4)
 	_impact_material = _muzzle_material.duplicate() as StandardMaterial3D

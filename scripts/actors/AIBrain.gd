@@ -46,6 +46,7 @@ var _aiming: bool = false
 var _stuck_t: float = 0.0
 var _grenade_cd: float = 4.0
 var _jitter: float = 0.0
+var _nav: Navigator
 
 
 func _ready() -> void:
@@ -61,6 +62,9 @@ func _ready() -> void:
 	soldier.add_child.call_deferred(_ray)
 	_cover_query.collision_mask = Soldier.LAYER_WORLD
 	_tunnel = get_tree().get_first_node_in_group("tunnel_cycle") as TunnelCycleManager
+	var lb := get_tree().get_first_node_in_group("level_builder") as LevelBuilder
+	if lb:
+		_nav = Navigator.new(lb)
 	soldier.damaged.connect(_on_damaged)
 	soldier.died.connect(func(_s: Soldier, _k: int) -> void: _release_cover())
 
@@ -353,7 +357,8 @@ func _move_to(target: Vector3, speed_ratio: float) -> float:
 	to.y = 0.0
 	var dist := to.length()
 	if dist > 0.05:
-		soldier.intent.move = to / dist * minf(speed_ratio, dist)
+		var dir: Vector3 = _nav.steer(soldier, target, get_physics_process_delta_time()) if _nav else to / dist
+		soldier.intent.move = dir * minf(speed_ratio, dist)
 	return dist
 
 

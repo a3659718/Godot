@@ -82,6 +82,7 @@ var _ap_t: float = 0.0
 var _ap_side: float = 1.0
 var _ap_stuck: float = 0.0
 var _ap_detour: float = 0.0
+var _ap_nav: Navigator
 
 
 ## Simple bot used with `--autopilot`: hunt the nearest opponent, shoot when visible,
@@ -89,6 +90,10 @@ var _ap_detour: float = 0.0
 func _autopilot(delta: float, i: Soldier.Intent) -> int:
 	_ap_t += delta
 	var bits := 0
+	if _ap_nav == null:
+		var lb := soldier.get_tree().get_first_node_in_group("level_builder") as LevelBuilder
+		if lb:
+			_ap_nav = Navigator.new(lb)
 	var me := soldier.global_position
 	var target: Soldier = null
 	var best := INF
@@ -103,7 +108,13 @@ func _autopilot(delta: float, i: Soldier.Intent) -> int:
 			best = d
 			target = s
 	if target == null:
-		i.move = Vector3(0, 0, -1)
+		var exit := soldier.get_tree().get_first_node_in_group("exit_zone") as Node3D
+		if exit and _ap_nav:
+			i.move = _ap_nav.steer(soldier, exit.global_position, delta)
+		elif exit:
+			i.move = (exit.global_position - me).normalized()
+		else:
+			i.move = Vector3(0, 0, -1)
 		i.fire = false
 		i.aim = Vector3.ZERO
 		return 0
@@ -127,6 +138,8 @@ func _autopilot(delta: float, i: Soldier.Intent) -> int:
 	if _ap_detour > 0.0:
 		_ap_detour -= delta
 		i.move = (Vector3(_ap_side, 0, 0) + dir * 0.3).normalized()
+	elif not visible and _ap_nav:
+		i.move = _ap_nav.steer(soldier, target.global_position, delta)
 	elif visible and best < 7.0:
 		i.move = Vector3(dir.z, 0, -dir.x) * _ap_side * 0.8
 		if fmod(_ap_t, 2.5) < delta:

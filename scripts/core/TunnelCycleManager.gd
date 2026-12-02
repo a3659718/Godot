@@ -42,6 +42,9 @@ var _tween: Tween
 var _last_warning: int = -1
 ## Online clients follow the server's phase instead of running their own clock.
 var remote_controlled: bool = false
+## HUD wording for this scene's cycle (tunnel / power cut / nightfall), see LevelDB.CYCLES.
+var labels: Dictionary = {"bright": "DAYLIGHT", "dark": "IN TUNNEL", "warn_dark": "ENTERING TUNNEL IN %d",
+	"warn_bright": "EXITING TUNNEL IN %d", "dark_banner": "LIGHTS OUT - FLASHLIGHTS ON", "bright_banner": "DAYLIGHT"}
 
 
 func _ready() -> void:

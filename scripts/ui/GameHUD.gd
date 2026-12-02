@@ -77,8 +77,10 @@ func setup(g: Node, tunnel: TunnelCycleManager) -> void:
 	for i in 6:
 		var tr := TextureRect.new()
 		tr.texture = hit_tex
-		tr.size = Vector2(36, 36)
 		tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		tr.custom_minimum_size = Vector2(36, 36)
+		tr.size = Vector2(36, 36)
 		tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		tr.visible = false
 		root.add_child(tr)
@@ -241,7 +243,7 @@ func pulse_damage(amount: int) -> void:
 # ================================================================ tunnel
 
 func _on_phase_warning(seconds_left: int, entering: bool) -> void:
-	_warning_label.text = ("ENTERING TUNNEL IN %d" if entering else "EXITING TUNNEL IN %d") % seconds_left
+	_warning_label.text = String(_tunnel.labels["warn_dark"] if entering else _tunnel.labels["warn_bright"]) % seconds_left
 	_warning_label.visible = true
 	_warning_label.pivot_offset = _warning_label.size * 0.5
 	if _warning_tween:
@@ -255,7 +257,7 @@ func _on_phase_changed(is_tunnel: bool) -> void:
 	_shown_secs = -1
 	if _warning_tween:
 		_warning_tween.kill()
-	_warning_label.text = "LIGHTS OUT - FLASHLIGHTS ON" if is_tunnel else "DAYLIGHT"
+	_warning_label.text = String(_tunnel.labels["dark_banner"] if is_tunnel else _tunnel.labels["bright_banner"])
 	_warning_label.scale = Vector2.ONE
 	_warning_label.visible = true
 	_warning_tween = create_tween()
@@ -270,7 +272,7 @@ func _process(delta: float) -> void:
 		var secs := int(ceil(_tunnel.time_left))
 		if secs != _shown_secs:
 			_shown_secs = secs
-			_phase_label.text = ("IN TUNNEL  %ds" if _tunnel.is_tunnel() else "DAYLIGHT  %ds") % secs
+			_phase_label.text = "%s  %ds" % [_tunnel.labels["dark"] if _tunnel.is_tunnel() else _tunnel.labels["bright"], secs]
 			_phase_label.modulate = Color(0.6, 0.75, 1.0) if _tunnel.is_tunnel() else Color(1, 1, 0.85)
 	for p in _panels:
 		_update_panel(p)

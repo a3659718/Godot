@@ -11,6 +11,10 @@
 | ![menu](docs/menu.png) | ![freight](docs/freight.png) |
 | **餐車（隧道內，手電筒即時陰影）** | **本機對戰（觸控版面）** |
 | ![tunnel](docs/tunnel.png) | ![versus](docs/versus.png) |
+| **夜市（撐過三波）** | **24 小時便利商店** |
+| ![night market](docs/night-market.png) | ![store](docs/store.png) |
+| **城市公園（黃昏，抵達出口）** | |
+| ![park](docs/park.png) | |
 
 ---
 
@@ -39,8 +43,9 @@
 
 | 類別 | 內容 |
 |---|---|
-| 遊戲模式 | 單人戰役（3 節車廂、逐關解鎖）、本機對戰（同一台裝置 2 人）、線上對戰（專用伺服器，最多 8 人混戰） |
-| 場景 | 通勤車廂（座椅、扶手、行李架）、貨運車廂（貨箱、棧板、爆炸桶）、餐車與交誼廳（沙發、餐桌、廚房吧台、冰箱）、對戰專用的交誼車廂（左右對稱、道具會重生） |
+| 遊戲模式 | 單人闖關（4 章 10 關、逐關解鎖、星等評分）、本機對戰（同一台裝置 2 人）、線上對戰（專用伺服器，最多 8 人混戰） |
+| 場景 | **列車**：通勤車廂、貨運車廂、餐車交誼廳；**生活場景**：24 小時便利商店、夜市、捷運站、公寓、學校、城市公園、市中心街道；對戰地圖：交誼車廂、夜市 |
+| 關卡目標 | 全數殲滅、撐過三波攻擊、抵達出口、擊倒魔王；每關依「血量、時間」給 1–3 顆星 |
 | 角色 | KayKit 3D 動畫角色，下半身跑步、上半身瞄準射擊**同時進行**（分層動畫），手上拿著武器 |
 | 武器 | 4 種：Blaster 手槍、Repeater 衝鋒槍、Scatter 霰彈槍、Rail 狙擊槍。最多攜帶 2 把，可切換 |
 | 道具 | 醫療包、護甲、彈藥、手榴彈、3 種武器拾取物 |
@@ -104,16 +109,27 @@
 
 ## 4. 遊戲模式
 
-### 單人戰役
-三節車廂依序解鎖（進度自動儲存）：
+### 單人闖關（4 章、10 關）
+依序解鎖，進度與星等自動儲存。
 
-| 關卡 | 場景 | 敵人 | 特色 |
-|---|---|---|---|
-| Car 1 - Commuter Express | 通勤車廂 | 5 名 | 一排排座椅當掩體、一道滑門 |
-| Car 2 - Freight Hold | 貨運車廂 | 7 名（含 2 名重裝兵） | 堆疊貨箱、5 個爆炸桶、霰彈槍 |
-| Car 3 - Dining & Lounge | 交誼廳＋餐車＋廚房 | 8 名（含狙擊手、重裝兵） | 兩道滑門、狙擊槍、廚房吧台 |
+| 章節 | 關卡 | 場景 | 目標 | 特色 |
+|---|---|---|---|---|
+| 第 1 章 高速列車 | 1. Commuter Express | 通勤車廂 | 全數殲滅 | 一排排座椅、一道滑門 |
+| | 2. Freight Hold | 貨運車廂 | 全數殲滅 | 堆疊貨箱、5 個爆炸桶、重裝兵 |
+| | 3. Dining & Lounge | 餐車＋交誼廳＋廚房 | 全數殲滅 | 兩道滑門、狙擊手 |
+| 第 2 章 城市生活 | 4. 24h Convenience Store | **24 小時便利商店** | 全數殲滅 | 貨架走道、發光冷藏櫃、櫃台、倉庫 |
+| | 5. Night Market | **夜市** | **撐過 3 波** | 16 個小吃攤（珍奶、臭豆腐、蚵仔煎、雞排…）、燈串、紅燈籠、瓦斯桶會爆炸、道具會重生 |
+| | 6. Metro Station | **捷運站** | **抵達出口** | 停靠的列車、柱子、閘門、手扶梯出口 |
+| 第 3 章 家鄉 | 7. Apartment Block | **公寓** | 全數殲滅 | 走廊＋客廳、廚房、主臥、書房、儲藏室、次臥 |
+| | 8. School After Hours | **學校** | 全數殲滅 | 兩間教室（課桌椅、黑板）、置物櫃走廊 |
+| | 9. City Park at Dusk | **城市公園** | **抵達出口** | 樹、樹籬、噴水池、路燈、停放的車；黃昏→入夜 |
+| 第 4 章 決戰 | 10. Downtown Showdown | **市中心街道** | **擊倒魔王** | 停電的街道、撞毀的車、斑馬線、紅綠燈；魔王血量 650 |
 
-清光車廂 → **Next Car** 前往下一節；陣亡 → **Retry**。
+- 列車關卡是「進出隧道」，室內與夜市是「**停電**」，公園是「**入夜**」（路燈反而更亮）。
+- 牆壁採**剖面顯示**：只畫 1.5 公尺高讓你看得到房間裡面，但實際上會完整擋住子彈和視線。
+- **星等**：過關 1 顆；結束時血量 ≥ 50% 再 +1；在標準時間內過關再 +1。選單會顯示每關最佳星等與總星數。
+
+過關 → **Next Stage**；陣亡 → **Retry**。
 
 ### 本機對戰
 主選單 → **Local Versus**：選兩位角色、設定擊殺目標（3／5／10／15）→ **Start Match**。陣亡 2.5 秒後在離對手最遠的出生點重生（重生後 1.5 秒無敵），道具 18 秒重生，爆炸桶 20 秒重生。先達到目標擊殺數者獲勝，可按 **Rematch** 再戰。
@@ -169,6 +185,7 @@
 | Grunt (SMG) | Barbarian | 70 | 衝鋒槍 | 連射壓制 |
 | Heavy | Knight | 130＋護甲 40 | 霰彈槍 | 移動慢，你躲起來時會丟手榴彈 |
 | Marksman | Mage | 60 | 狙擊槍 | 視野 22 公尺，瞄準較久 |
+| **Boss** | Knight（1.45 倍大） | 650＋護甲 100 | 衝鋒槍 | 反應快、9 顆手榴彈，只出現在第 10 關 |
 
 ### 其他
 - **衝刺翻滾**有 1.6 秒冷卻，翻滾中段無敵，可以閃子彈。
@@ -248,7 +265,8 @@ TunnelBreach25D/
 │   │   └── Audio.gd           音效池
 │   ├── core/
 │   │   ├── Game.gd            遊戲流程：生成、擊殺、重生、勝負、伺服器／客戶端同步
-│   │   ├── LevelBuilder.gd    依關卡資料建造車廂、道具擺設、窗景、AI 掩體點
+│   │   ├── LevelBuilder.gd    依關卡資料建造列車／室內／戶外場景、場景元件、AI 掩體點、尋路網格
+│   │   ├── Navigator.gd       A* 尋路（敵人與自動測試機器人繞過牆壁、穿過門口）
 │   │   ├── TunnelCycleManager.gd  白天／隧道循環
 │   │   ├── BulletPool.gd      子彈與槍口火光物件池
 │   │   ├── GrenadeSystem.gd   手榴彈與爆炸
@@ -310,8 +328,14 @@ ATTACK：看得到 → 瞄準（反應時間）→ 點放 → 回掩體
 ## 10. 自訂與擴充
 
 - **武器數值**：`scripts/data/WeaponDB.gd`（傷害、射速、散射、彈匣、模型、顏色）。
-- **關卡**：`scripts/data/LevelDB.gd`。每關是一個字典：長度、主題配色、`props`（`[道具名, x, z, 旋轉角度]`）、`barrels`、`enemies`（`[種類, x, z]`）、`pickups`（`[種類, x, z]`）、`player_spawns`。新增一筆到 `CAMPAIGN` 陣列就多一關。
-- **可用道具名**：`crate_big` `cargo` `cargo_b` `box_a/b/c` `pallet` `containers` `couch` `armchair` `table_low` `lamp` `rug` `shelf` `cabinet` `round_table` `rchair_a/b` `stool` `counter` `veg_crate` `veg_crate2` `fridge`（定義在 `LevelDB.PROPS`）。
+- **關卡**：`scripts/data/LevelDB.gd`。每關是一個字典，新增一筆到 `CAMPAIGN` 並放進 `CHAPTERS` 就多一關。常用欄位：
+  - `kind`：`train`（列車）／`indoor`（室內）／`outdoor`（戶外）；`size`：`[寬, 長]`；`floor`：`[顏色, "tile"|"wood"|"asphalt"|"grass"|"concrete"]`
+  - `cycle`：`tunnel`／`power`（停電）／`night`（入夜）；`lighting`：`indoor`、`indoor_warm`、`night_market`、`dusk`、`city_night`
+  - `objective`：`eliminate`／`waves`（配 `waves` 陣列）／`exit`（配 `exit: [x, z]`）／`boss`；`par`：標準時間（秒）
+  - `walls`：`[x, z, 寬, 深]` 室內隔間牆；`props`：`[道具名, x, z, 角度]`；`enemies`：`[種類, x, z]`；`pickups`：`[種類, x, z]`；`barrels`、`player_spawns`
+  - `features`（場景元件）：`stall` 小吃攤、`string_lights` 燈串、`lantern` 燈籠、`shelves` 貨架、`fridges` 冷藏櫃、`checkout` 櫃台、`pillar` 柱子、`train` 停靠列車、`gates` 閘門、`escalator` 手扶梯、`tree` 樹、`hedge` 樹籬、`fountain` 噴水池、`streetlight` 路燈、`strip` 步道／人行道、`lane_dashes` 車道線、`crosswalk` 斑馬線、`desks` 課桌椅、`lockers` 置物櫃、`board` 黑板、`sign` 招牌文字、`building` 背景建築、`exit_gate` 出口拱門
+  - 位置放錯（卡進道具裡）時，遊戲會自動把人物與道具推到最近的空位。
+- **可用道具名**：`crate_big` `cargo` `cargo_b` `box_a/b/c` `pallet` `containers` `couch` `armchair` `table_low` `lamp` `rug` `shelf` `cabinet` `round_table` `rchair_a/b` `stool` `counter` `veg_crate` `veg_crate2` `fridge` `stove` `kitchen_table` `bed` `bed_double` `table_long` `desk` `school_chair` `office_chair` `cactus` `bench` `bush` `car_taxi` `car_police` `car_sedan` `car_hatch` `dumpster` `hydrant` `streetlight` `trafficlight` `trash` `trash_bag` `building_a/c/e`，以及食物擺飾 `food_burger` `food_dinner` `pot_stew` `food_stew` `plate` `jar` `ketchup`（定義在 `LevelDB.PROPS`）。
 - **敵人種類**：`LevelDB.ENEMIES`（角色、血量、武器、速度、反應時間、視野）。
 - **難度**：`Game.gd` 中敵人的 `damage_scale`（預設 0.4）。
 - **白天／隧道時間**：`TunnelCycleManager.gd` 的 `daylight_duration` / `tunnel_duration`。
@@ -412,6 +436,6 @@ godot --headless --path . --fixed-fps 60 --quit-after 4200 -- --start=campaign -
 ## 16. 已知限制
 
 - 線上模式目前是單一房間的混戰，沒有大廳、隊伍、房間代碼。
-- 敵人沒有導航網格（車廂是直線走道，直接移動＋卡住時繞行）。
+- 敵人尋路用 0.5 公尺網格的 A*，不會跳躍或攀爬；非常窄的縫隙可能走不過去。
 - 本機對戰同一支鍵盤兩人共用時，部分鍵盤同時按多鍵會有「鬼鍵」限制，建議至少一人用手把。
 - 尚未加入背景音樂。

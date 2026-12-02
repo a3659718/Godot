@@ -172,18 +172,29 @@ func _show_main() -> void:
 
 func _show_campaign() -> void:
 	var box := _new_page("CAMPAIGN")
+	var total := LevelDB.CAMPAIGN.size() * 3
+	box.add_child(UITheme.label("Stars collected: %d / %d" % [GameState.total_stars(), total], 18, Color(1.0, 0.85, 0.4)))
 	box.add_child(_character_picker("Your character", 0))
-	for i in LevelDB.CAMPAIGN.size():
-		var lv: Dictionary = LevelDB.CAMPAIGN[i]
-		var locked := i >= GameState.campaign_unlocked
-		var idx := i
-		var b := UITheme.button(("LOCKED - " if locked else "") + String(lv["title"]),
-			func() -> void: GameState.start_campaign(idx))
-		b.disabled = locked
-		box.add_child(b)
-		var d := UITheme.label(lv["subtitle"], 16, Color(0.8, 0.82, 0.9))
-		d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		box.add_child(d)
+	const GOALS := {"eliminate": "CLEAR", "waves": "SURVIVE WAVES", "exit": "REACH EXIT", "boss": "BOSS"}
+	for chapter in LevelDB.CHAPTERS:
+		box.add_child(_spacer(4))
+		box.add_child(UITheme.label(String(chapter[0]), 22, UITheme.ACCENT))
+		for i: int in chapter[1]:
+			var lv: Dictionary = LevelDB.CAMPAIGN[i]
+			var locked := i >= GameState.campaign_unlocked
+			var stars := int(GameState.stage_stars.get(i, 0))
+			var star_text := "*".repeat(stars) + "-".repeat(3 - stars)
+			var goal: String = GOALS.get(String(lv.get("objective", "eliminate")), "CLEAR")
+			var text := ("LOCKED   " + String(lv["title"])) if locked else "%s   [%s]" % [String(lv["title"]), star_text]
+			var idx := i
+			var b := UITheme.button(text, func() -> void: GameState.start_campaign(idx), 440)
+			b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+			b.disabled = locked
+			box.add_child(b)
+			var d := UITheme.label("%s  -  %s" % [goal, String(lv["subtitle"])], 15, Color(0.8, 0.82, 0.9))
+			d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			d.custom_minimum_size.x = 440
+			box.add_child(d)
 	box.add_child(_spacer(6))
 	box.add_child(UITheme.button("Back", _show_main))
 
@@ -201,6 +212,16 @@ func _show_versus() -> void:
 	ob.item_selected.connect(func(i: int) -> void: GameState.kills_to_win = [3, 5, 10, 15][i])
 	row.add_child(ob)
 	box.add_child(row)
+	var map_row := HBoxContainer.new()
+	map_row.add_child(UITheme.label("Map ", 20))
+	var maps := LevelDB.VERSUS.keys()
+	var mb := OptionButton.new()
+	for k in maps:
+		mb.add_item(String(LevelDB.VERSUS[k]["title"]).replace("Versus - ", ""))
+	mb.select(maxi(maps.find(GameState.versus_map), 0))
+	mb.item_selected.connect(func(i: int) -> void: GameState.versus_map = maps[i])
+	map_row.add_child(mb)
+	box.add_child(map_row)
 	var help := UITheme.label(
 		"P1: WASD move, Space fire (or mouse aim + click), Q grenade, Shift dash, E swap, R reload\n" +
 		"P2: Arrows move, Enter/Num0 fire, / grenade, . dash, , swap\n" +

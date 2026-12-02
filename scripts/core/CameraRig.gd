@@ -15,6 +15,7 @@ extends Node3D
 
 var targets: Array[Node3D] = []
 var z_limits: Vector2 = Vector2(-15.0, 15.0)
+var x_limits: Vector2 = Vector2(-50.0, 50.0)
 var camera: Camera3D
 
 var _time: float = 0.0
@@ -42,6 +43,11 @@ func add_shake(amount: float) -> void:
 	_shake = minf(_shake + amount, 1.0)
 
 
+## Re-applies camera_offset after it was changed at runtime.
+func refresh_offset() -> void:
+	_apply_zoom(_zoom)
+
+
 func _apply_zoom(z: float) -> void:
 	_zoom = z
 	var off := camera_offset * z
@@ -58,7 +64,7 @@ func _desired_position() -> Vector3:
 	if count == 0:
 		return global_position
 	var c := sum / float(count)
-	return Vector3(c.x * lateral_follow, 0.0, clampf(c.z, z_limits.x, z_limits.y))
+	return Vector3(clampf(c.x * lateral_follow, x_limits.x, x_limits.y), 0.0, clampf(c.z, z_limits.x, z_limits.y))
 
 
 func _spread() -> float:

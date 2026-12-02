@@ -76,6 +76,7 @@ var kills: int = 0
 var deaths: int = 0
 var is_dead: bool = false
 var cheer: bool = false
+var body_scale: float = 1.0
 
 # Weapons: Array of [weapon_index, mag, reserve]
 var weapon_slots: Array = []
@@ -138,6 +139,7 @@ func configure(cfg: Dictionary) -> void:
 	grenades = cfg.get("grenades", 1)
 	label_color = cfg.get("label_color", Color.WHITE)
 	friendly_fire = cfg.get("friendly_fire", false)
+	body_scale = cfg.get("scale", 1.0)
 	weapon_slots = [[int(cfg.get("weapon", WeaponDB.PISTOL)), 0, 0]]
 	_refill_slot(0)
 
@@ -148,15 +150,16 @@ func _ready() -> void:
 	collision_mask = LAYER_WORLD | LAYER_PLAYERS | LAYER_ENEMIES
 	_collision = CollisionShape3D.new()
 	var capsule := CapsuleShape3D.new()
-	capsule.radius = 0.35
-	capsule.height = 1.7
+	capsule.radius = minf(0.35 * body_scale, 0.55)
+	capsule.height = 1.7 * body_scale
 	_collision.shape = capsule
-	_collision.position.y = 0.85
+	_collision.position.y = 0.85 * body_scale
 	add_child(_collision)
 
 	visual = CharacterVisual.new()
 	add_child(visual)
 	visual.setup(character)
+	visual.scale = Vector3.ONE * body_scale
 	visual.set_weapon(current_weapon_index())
 
 	_add_blob_shadow()

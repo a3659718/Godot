@@ -48,6 +48,13 @@ var _my_controller: LocalInputController
 var _history: Array = []             # [seq, position] of the predicted soldier
 var _last_sent_seq: int = -1
 var _log_t: float = 0.0
+# Campaign objectives
+var objective: String = "eliminate"
+var _wave: int = 0
+var _wave_t: float = 0.0
+var _boss: Soldier
+var _enemy_seq: int = 0
+var _exit_area: Area3D
 var _elapsed: float = 0.0
 
 
@@ -114,6 +121,7 @@ func _build_world() -> void:
 	tunnel.environment_path = NodePath("../WorldEnvironment")
 	tunnel.remote_controlled = _is_client
 	tunnel.start_in_tunnel = GameState.start_in_tunnel
+	_configure_cycle(tunnel)
 	add_child(tunnel)
 
 	builder = LevelBuilder.new()
@@ -138,6 +146,12 @@ func _build_world() -> void:
 	cam.name = "CameraRig"
 	add_child(cam)
 	cam.z_limits = Vector2(-builder.half_l + 6.0, builder.half_l - 6.0)
+	if String(level.get("kind", "train")) != "train":
+		# Wide scenes: follow the player sideways too, and pull the camera back a little.
+		cam.lateral_follow = 1.0
+		cam.x_limits = Vector2(-maxf(builder.half_w - 4.0, 0.0), maxf(builder.half_w - 4.0, 0.0))
+		cam.camera_offset = Vector3(8.5, 13.5, 0.0)
+		cam.refresh_offset()
 
 	hud = GameHUD.new()
 	hud.name = "HUD"
@@ -147,7 +161,7 @@ func _build_world() -> void:
 		hud.visible = false
 
 	for sp in level.get("player_spawns", []):
-		spawn_points.append(Vector3(float(sp[0]), 0.0, float(sp[1])))
+		spawn_points.append(free_pos(float(sp[0]), float(sp[1])))
 
 	var authority := not _is_client
 	var i := 0
@@ -166,8 +180,8 @@ func _build_world() -> void:
 		pk.pickup_type = p[0]
 		pk.pickup_index = i
 		pk.authority = authority
-		pk.respawn_time = 18.0 if level.get("respawn_pickups", false) else 0.0
-		pk.position = Vector3(float(p[1]), 0, float(p[2]))
+		pk.respawn_time = 18.0 if level.get("respawn_pickups", false) else float(level.get("pickup_respawn", 0.0))
+		pk.position = free_pos(float(p[1]), float(p[2]), 0.3)
 		add_child(pk)
 		pk.picked.connect(_on_pickup_picked)
 		pk.state_changed.connect(_on_pickup_state)
@@ -217,24 +231,121 @@ func _start_campaign() -> void:
 	_attach_local_controller(p, LocalInputController.Scheme.SOLO, pads[0] if pads.size() > 0 else -1,
 		TouchControls.Layout.TWIN_STICK)
 	hud.add_player_panel(p, false)
-	var idx := 0
+	objective = String(level.get("objective", "eliminate"))
 	for e in level.get("enemies", []):
-		var def: Dictionary = LevelDB.ENEMIES.get(e[0], LevelDB.ENEMIES["grunt_pistol"])
-		var s := _spawn_soldier({"id": 100 + idx, "team": 1, "name": e[0], "character": def["character"],
-			"is_player": false, "hp": def["hp"], "armor": def["armor"], "speed": def["speed"],
-			"weapon": def["weapon"], "grenades": def["grenades"], "damage_scale": 0.4},
-			Vector3(float(e[1]), 0, float(e[2])))
-		s.aim_yaw = randf_range(-PI, PI)
-		var brain := AIBrain.new()
-		brain.soldier = s
-		brain.aim_time = def["aim_time"]
-		brain.day_range = def["range"]
-		s.add_child(brain)
-		idx += 1
+		_spawn_enemy(e)
+	if objective == "waves":
+		_wave = 0
+		for e in level.get("waves", [[]])[0]:
+			_spawn_enemy(e)
+	if objective == "exit":
+		_make_exit_zone(level.get("exit", [0.0, -builder.half_l + 2.0]))
 	var targets: Array[Node3D] = [p]
 	cam.set_targets(targets)
 	hud.show_banner(level.get("title", ""), level.get("subtitle", ""))
 	_update_objective()
+
+
+func _spawn_enemy(e: Array) -> Soldier:
+	var def: Dictionary = LevelDB.ENEMIES.get(e[0], LevelDB.ENEMIES["grunt_pistol"])
+	var s := _spawn_soldier({"id": 100 + _enemy_seq, "team": 1, "name": def.get("name", e[0]), "character": def["character"],
+		"is_player": false, "hp": def["hp"], "armor": def["armor"], "speed": def["speed"],
+		"weapon": def["weapon"], "grenades": def["grenades"], "damage_scale": def.get("damage_scale", 0.4),
+		"scale": def.get("scale", 1.0)}, free_pos(float(e[1]), float(e[2])))
+	_enemy_seq += 1
+	s.aim_yaw = randf_range(-PI, PI)
+	var brain := AIBrain.new()
+	brain.soldier = s
+	brain.aim_time = def["aim_time"]
+	brain.day_range = def["range"]
+	s.add_child(brain)
+	if e[0] == "boss":
+		_boss = s
+	return s
+
+
+## Nudges a hand-placed position out of any prop/wall it overlaps (spiral search).
+func free_pos(x: float, z: float, margin: float = 0.45) -> Vector3:
+	var p := Vector3(x, 0, z)
+	if builder.is_point_free(p, margin):
+		return p
+	for ring in range(1, 9):
+		var r := ring * 0.35
+		for k in 12:
+			var a := TAU * k / 12.0
+			var q := p + Vector3(cos(a) * r, 0, sin(a) * r)
+			if builder.is_point_free(q, margin):
+				return q
+	return p
+
+
+func _configure_cycle(t: TunnelCycleManager) -> void:
+	var cycle: String = level.get("cycle", "tunnel")
+	t.labels = LevelDB.CYCLES.get(cycle, LevelDB.CYCLES["tunnel"])
+	var preset: String = level.get("lighting", "train")
+	var L: Dictionary = LevelDB.LIGHTING.get(preset, {})
+	if L.is_empty():
+		return
+	t.day_sun_energy = L.get("day_sun", t.day_sun_energy)
+	t.day_ambient_energy = L.get("day_ambient", t.day_ambient_energy)
+	t.day_ambient_color = L.get("day_ambient_color", t.day_ambient_color)
+	t.day_background = L.get("day_bg", t.day_background)
+	t.tunnel_ambient_energy = L.get("dark_ambient", t.tunnel_ambient_energy)
+	t.tunnel_ambient_color = L.get("dark_ambient_color", t.tunnel_ambient_color)
+	t.tunnel_background = L.get("dark_bg", t.tunnel_background)
+	env.fog_density = 0.001 if String(level.get("kind", "train")) == "indoor" else 0.002
+	env.glow_hdr_threshold = 1.4  # lots of small emissive props: keep bloom subtle
+	env.glow_intensity = 0.5
+
+
+func _make_exit_zone(xz: Array) -> void:
+	_exit_area = Area3D.new()
+	_exit_area.add_to_group("exit_zone")
+	_exit_area.collision_layer = 0
+	_exit_area.collision_mask = Soldier.LAYER_PLAYERS
+	_exit_area.position = Vector3(float(xz[0]), 0, float(xz[1]))
+	var cs := CollisionShape3D.new()
+	var cyl := CylinderShape3D.new()
+	cyl.radius = 1.4
+	cyl.height = 2.0
+	cs.shape = cyl
+	cs.position.y = 1.0
+	_exit_area.add_child(cs)
+	var ring := MeshInstance3D.new()
+	var torus := TorusMesh.new()
+	torus.inner_radius = 1.25
+	torus.outer_radius = 1.45
+	ring.mesh = torus
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.albedo_color = Color(0.3, 1.0, 0.45)
+	ring.material_override = m
+	ring.scale = Vector3(1, 0.15, 1)
+	ring.position.y = 0.05
+	_exit_area.add_child(ring)
+	var beam := MeshInstance3D.new()
+	var bm := CylinderMesh.new()
+	bm.top_radius = 1.3
+	bm.bottom_radius = 1.3
+	bm.height = 3.0
+	beam.mesh = bm
+	var bmat := StandardMaterial3D.new()
+	bmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	bmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	bmat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	bmat.albedo_color = Color(0.2, 1.0, 0.4, 0.18)
+	beam.material_override = bmat
+	beam.position.y = 1.5
+	beam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_exit_area.add_child(beam)
+	add_child(_exit_area)
+	_exit_area.body_entered.connect(_on_exit_entered)
+
+
+func _on_exit_entered(b: Node3D) -> void:
+	var s := b as Soldier
+	if s and s.is_local and not s.is_dead and not round_over:
+		_campaign_won()
 
 
 func _enemies_left() -> int:
@@ -246,23 +357,46 @@ func _enemies_left() -> int:
 
 
 func _update_objective() -> void:
-	if mode == GameState.Mode.CAMPAIGN:
-		hud.set_objective("HOSTILES: %d" % _enemies_left())
+	if mode != GameState.Mode.CAMPAIGN:
+		return
+	match objective:
+		"waves":
+			var total: int = level.get("waves", []).size()
+			hud.set_objective("WAVE %d / %d   -   HOSTILES: %d" % [mini(_wave + 1, total), total, _enemies_left()])
+		"exit":
+			hud.set_objective("REACH THE EXIT   (hostiles: %d)" % _enemies_left())
+		"boss":
+			if _boss and not _boss.is_dead:
+				hud.set_objective("BOSS  %d / %d HP   -   ESCORTS: %d" % [_boss.health, _boss.max_health, _enemies_left() - 1])
+			else:
+				hud.set_objective("BOSS DOWN")
+		_:
+			hud.set_objective("HOSTILES: %d" % _enemies_left())
 
 
 func _campaign_won() -> void:
 	_dbg("CAMPAIGN WON level %d" % GameState.level_index)
 	round_over = true
 	GameState.unlock_level(GameState.level_index + 1)
-	local_soldiers[0].cheer = true
+	var me: Soldier = local_soldiers[0]
+	me.cheer = true
+	# Stars: 1 for clearing, +1 for finishing with at least half health, +1 for beating the par time.
+	var par: float = level.get("par", 120.0)
+	var hp_ratio := float(me.health) / float(me.max_health)
+	var stars := 1 + int(hp_ratio >= 0.5) + int(_elapsed <= par)
+	GameState.record_stars(GameState.level_index, stars)
+	var star_text := "*".repeat(stars) + "-".repeat(3 - stars)
 	var last := GameState.level_index >= LevelDB.CAMPAIGN.size() - 1
 	var buttons: Array = []
 	if not last:
-		buttons.append(["Next Car", func() -> void: GameState.start_campaign(GameState.level_index + 1)])
+		buttons.append(["Next Stage", func() -> void: GameState.start_campaign(GameState.level_index + 1)])
 	buttons.append(["Replay", func() -> void: GameState.start_campaign(GameState.level_index)])
 	buttons.append(["Main Menu", GameState.go_to_menu])
-	hud.show_end("MISSION COMPLETE" if last else "CAR CLEARED",
-		"The train is yours." if last else "Move up to the next car.", Color(0.5, 1.0, 0.6), buttons)
+	var secs := int(_elapsed)
+	var detail := "Stars  [ %s ]     Time %d:%02d (par %d:%02d)     HP %d%%" % [star_text, secs / 60, secs % 60,
+		int(par) / 60, int(par) % 60, int(hp_ratio * 100.0)]
+	_dbg("STARS %d time=%d hp=%d%%" % [stars, secs, int(hp_ratio * 100.0)])
+	hud.show_end("ALL STAGES CLEARED!" if last else "STAGE CLEAR", detail, Color(0.5, 1.0, 0.6), buttons)
 
 
 func _campaign_lost() -> void:
@@ -340,8 +474,23 @@ func _on_soldier_died(s: Soldier, killer_id: int) -> void:
 		else:
 			hud.push_killfeed("%s down" % s.display_name.capitalize(), Color(0.8, 0.9, 1.0))
 			_update_objective()
-			if _enemies_left() == 0 and not round_over:
-				_campaign_won()
+			if round_over:
+				return
+			match objective:
+				"boss":
+					if s == _boss:
+						_campaign_won()
+				"exit":
+					pass  # only reaching the exit wins
+				"waves":
+					if _enemies_left() == 0:
+						if _wave + 1 < level.get("waves", []).size():
+							_wave_t = 2.5
+						else:
+							_campaign_won()
+				_:
+					if _enemies_left() == 0:
+						_campaign_won()
 		return
 	hud.push_killfeed("%s  >  %s" % [killer_name, s.display_name], killer.label_color if killer else Color.WHITE)
 	if _is_server:
@@ -420,6 +569,17 @@ func _pick_spawn(for_soldier: Soldier) -> Vector3:
 
 func _process(delta: float) -> void:
 	_elapsed += delta
+	if _wave_t > 0.0 and not round_over:
+		_wave_t -= delta
+		if _wave_t <= 0.0:
+			_wave += 1
+			for e in level.get("waves", [])[_wave]:
+				_spawn_enemy(e)
+			hud.show_banner("WAVE %d" % (_wave + 1), "More of them are coming!")
+			_dbg("WAVE %d" % (_wave + 1))
+			_update_objective()
+	if objective == "boss" and _boss and not round_over and Engine.get_process_frames() % 10 == 0:
+		_update_objective()
 	if GameState.debug_log:
 		_log_t -= delta
 		if _log_t <= 0.0:
