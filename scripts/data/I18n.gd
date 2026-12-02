@@ -6,6 +6,7 @@ class_name I18n
 
 const ZH := {
 	# ---- main menu
+	"Chinese": "中文",  # also keeps these glyphs in the font subset (language button)
 	"TUNNEL BREACH": "隧道突襲",
 	"2.5D tactical shooter on a speeding train": "高速列車上的 2.5D 戰術射擊",
 	"Campaign": "單人闖關",
